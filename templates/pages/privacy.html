@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — DataDex</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  {{template "header.html" .}}
+  <main class="container prose">
+    <p class="eyebrow">Informations</p>
+    <h1>Confidentialite</h1>
+    <p>Les donnees des favoris sont stockees localement. Les identifiants Battle.net ne sont jamais affiches dans l'application.</p>
+  </main>
+  {{template "footer.html" .}}
+</body>
+</html>

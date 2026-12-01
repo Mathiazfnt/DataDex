@@ -1,12 +1,18 @@
 # DataDex - To-do list
 
+## Point d'avancement
+- Socle du dépôt intégré : module Go, squelette du projet, routes HTTP et système de rendu.
+- Point testé : le routeur couvre les routes publiques et les routes POST des favoris.
+- Points restant à démarrer : configuration, OAuth, API Battle.net, collections, recherche, filtres, pagination, favoris persistants et interface complète.
+- Note : `go test ./...` échoue actuellement sur plusieurs dossiers encore vides ou non implémentés.
+
 ## 00 — Préparation
-- [ ] [Commun] Extraire et intégrer l'architecture ZIP
-- [ ] [Commun] Retirer les extensions .todo
-- [ ] [Commun] Initialiser les déclarations de packages Go
-- [ ] [Commun] Vérifier Go et les dépendances
-- [ ] [Commun] Configurer le dépôt Git et les accès
-- [ ] [Commun] Vérifier le .gitignore
+- [x] [Commun] Extraire et intégrer l'architecture ZIP
+- [x] [Commun] Retirer les extensions .todo
+- [x] [Commun] Initialiser les déclarations de packages Go
+- [x] [Commun] Vérifier Go et les dépendances
+- [x] [Commun] Configurer le dépôt Git et les accès
+- [x] [Commun] Vérifier le .gitignore
 - [ ] [Commun] Mettre à jour le README pour Battle.net
 - [ ] [Commun] Confirmer l'autorisation de travailler à deux
 
@@ -38,16 +44,16 @@
 - [ ] [Gautier] Tester l'authentification
 
 ## 03 — Serveur HTTP et templates
-- [ ] [Mathias] Initialiser le serveur HTTP
-- [ ] [Mathias] Configurer les routes
-- [ ] [Mathias] Créer le système de rendu HTML
-- [ ] [Mathias] Créer le header commun
-- [ ] [Mathias] Créer le footer commun
-- [ ] [Mathias] Créer la page d'accueil
-- [ ] [Mathias] Créer la page des collections
-- [ ] [Mathias] Servir les ressources statiques
-- [ ] [Mathias] Créer les premières pages d'erreur
-- [ ] [Mathias] Tester les routes
+- [x] [Mathias] Initialiser le serveur HTTP
+- [x] [Mathias] Configurer les routes
+- [x] [Mathias] Créer le système de rendu HTML
+- [x] [Mathias] Créer le header commun
+- [x] [Mathias] Créer le footer commun
+- [x] [Mathias] Créer la page d'accueil
+- [x] [Mathias] Créer la page des collections
+- [x] [Mathias] Servir les ressources statiques
+- [x] [Mathias] Créer les premières pages d'erreur
+- [x] [Mathias] Tester les routes
 
 ## 04 — Client API
 - [ ] [Gautier] Configurer le client HTTP et son timeout
@@ -154,7 +160,7 @@
 - [ ] [Gautier] Tester les interruptions de l'API
 - [ ] [Gautier] Tester les erreurs JSON et HTTP
 - [ ] [Gautier] Tester le stockage concurrent
-- [ ] [Mathias] Tester toutes les routes
+- [x] [Mathias] Tester toutes les routes
 - [ ] [Mathias] Tester la recherche
 - [ ] [Mathias] Tester les trois filtres cumulables
 - [ ] [Mathias] Tester la pagination combinée aux filtres
