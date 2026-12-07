@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -71,4 +72,50 @@ func LoadEnv(path string) error {
 	}
 
 	return nil
+}
+
+func LoadConfig() (Config, error) {
+	var err error = LoadEnv(".env")
+
+	if err != nil {
+		return Config{}, fmt.Errorf("Impossible de charger le fichier .env : %w", err)
+	}
+
+	var clientID string = os.Getenv("BATTLENET_CLIENT_ID")
+	var clientSecret string = os.Getenv("BATTLENET_CLIENT_SECRET")
+	var port string = os.Getenv("PORT")
+
+	if strings.TrimSpace(clientID) == "" {
+		return Config{}, fmt.Errorf("BATTLENET_CLIENT_ID est manquant dans le .env")
+	}
+
+	if strings.TrimSpace(clientSecret) == "" {
+		return Config{}, fmt.Errorf("BATTLENET_CLIENT_SECRET est manquant dans le .env")
+	}
+
+	port = strings.TrimSpace(port)
+
+	if port == "" {
+		port = "6069"
+	}
+
+	var portNumber int
+	portNumber, err = strconv.Atoi(port)
+
+	if err != nil || portNumber < 1 || portNumber > 65535 {
+		return Config{}, fmt.Errorf("Le port doit être un entier compris entre 1 et 65535")
+	}
+
+	cfg := Config{
+		ClientID:     clientID,
+		ClientSecret: clientSecret,
+		BaseURL:      "https://eu.api.blizzard.com",
+		TokenURL:     "https://oauth.battle.net/token",
+		Namespace:    "static-eu",
+		Locale:       "fr_FR",
+		Port:         port,
+		CacheTTL:     30 * time.Minute,
+	}
+
+	return cfg, nil
 }
