@@ -2,10 +2,17 @@ package battlenet
 
 import (
 	"DataDex/config"
+	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestRequestAccessToken(t *testing.T) {
@@ -323,5 +330,614 @@ func TestRequestAccessTokenBearerCaseInsensitive(t *testing.T) {
 
 	if token.TokenType != "Bearer" {
 		t.Errorf("TokenType incorrect : %s", token.TokenType)
+	}
+}
+
+func TestTokenManager(t *testing.T) {
+	var requestCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := requestCount.Add(1)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		response := fmt.Sprintf(`{
+			"access_token": "test_token_%d",
+			"token_type": "bearer",
+			"expires_in": 3600
+		}`, count)
+
+		_, err := w.Write([]byte(response))
+
+		if err != nil {
+			t.Errorf("impossible d'écrire la réponse OAuth : %v", err)
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	manager := NewTokenManager(cfg)
+
+	// Récupération du premier token.
+	firstToken, err := manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("impossible de récupérer le premier token : %v", err)
+	}
+
+	if firstToken != "test_token_1" {
+		t.Errorf("premier token incorrect : %s", firstToken)
+	}
+
+	if requestCount.Load() != 1 {
+		t.Errorf("une requête attendue, obtenu : %d", requestCount.Load())
+	}
+
+	// Réutilisation du token existant.
+	secondToken, err := manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("impossible de réutiliser le token : %v", err)
+	}
+
+	if secondToken != firstToken {
+		t.Error("le token existant aurait dû être réutilisé")
+	}
+
+	if requestCount.Load() != 1 {
+		t.Error("une requête OAuth supplémentaire a été envoyée inutilement")
+	}
+
+	// Simulation d'un renouvellement anticipé.
+	now := time.Now()
+
+	manager.refreshAt = now.Add(-time.Second)
+	manager.expiresAt = now.Add(29 * time.Second)
+
+	thirdToken, err := manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("impossible de renouveler le token : %v", err)
+	}
+
+	if thirdToken != "test_token_2" {
+		t.Errorf("token renouvelé incorrect : %s", thirdToken)
+	}
+
+	if requestCount.Load() != 2 {
+		t.Errorf("deux requêtes attendues, obtenu : %d", requestCount.Load())
+	}
+
+	// Simulation d'un token complètement expiré.
+	now = time.Now()
+
+	manager.expiresAt = now.Add(-time.Minute)
+	manager.refreshAt = manager.expiresAt.Add(-30 * time.Second)
+
+	fourthToken, err := manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("impossible de remplacer le token expiré : %v", err)
+	}
+
+	if fourthToken != "test_token_3" {
+		t.Errorf("nouveau token incorrect : %s", fourthToken)
+	}
+
+	if requestCount.Load() != 3 {
+		t.Errorf("trois requêtes attendues, obtenu : %d", requestCount.Load())
+	}
+}
+func TestTokenManagerConcurrentAccess(t *testing.T) {
+	var requestCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := requestCount.Add(1)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		response := fmt.Sprintf(`{
+			"access_token": "concurrent_token_%d",
+			"token_type": "bearer",
+			"expires_in": 3600
+		}`, count)
+
+		_, err := w.Write([]byte(response))
+
+		if err != nil {
+			t.Errorf("impossible d'écrire la réponse : %v", err)
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	manager := NewTokenManager(cfg)
+
+	const goroutineCount int = 25
+
+	runConcurrent := func(expectedToken string, expectedCount int32) {
+		t.Helper()
+
+		var wg sync.WaitGroup
+
+		start := make(chan struct{})
+
+		wg.Add(goroutineCount)
+
+		for i := 0; i < goroutineCount; i++ {
+			go func() {
+				defer wg.Done()
+
+				<-start
+
+				token, err := manager.GetAccessToken()
+
+				if err != nil {
+					t.Errorf("erreur lors de la récupération concurrente : %v", err)
+					return
+				}
+
+				if token != expectedToken {
+					t.Errorf("token attendu : %s, obtenu : %s", expectedToken, token)
+				}
+			}()
+		}
+
+		close(start)
+
+		wg.Wait()
+
+		if requestCount.Load() != expectedCount {
+			t.Errorf(
+				"nombre de requêtes attendu : %d, obtenu : %d",
+				expectedCount,
+				requestCount.Load(),
+			)
+		}
+	}
+
+	// 25 appels simultanés sans token initial.
+	runConcurrent("concurrent_token_1", 1)
+
+	// 25 appels simultanés avec un token valide.
+	runConcurrent("concurrent_token_1", 1)
+
+	// Simulation de l'expiration.
+	manager.mutex.Lock()
+
+	manager.expiresAt = time.Now().Add(-time.Minute)
+	manager.refreshAt = manager.expiresAt.Add(-30 * time.Second)
+
+	manager.mutex.Unlock()
+
+	// 25 appels simultanés nécessitant un renouvellement.
+	runConcurrent("concurrent_token_2", 2)
+}
+func TestTokenManagerRequestFailure(t *testing.T) {
+	var requestCount atomic.Int32
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		count := requestCount.Add(1)
+
+		w.Header().Set("Content-Type", "application/json")
+
+		if count == 1 || count == 3 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+
+			_, err := w.Write([]byte(`{
+				"error": "service_unavailable"
+			}`))
+
+			if err != nil {
+				t.Errorf("impossible d'écrire la réponse : %v", err)
+			}
+
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+
+		response := fmt.Sprintf(`{
+			"access_token": "test_token_%d",
+			"token_type": "bearer",
+			"expires_in": 3600
+		}`, count)
+
+		_, err := w.Write([]byte(response))
+
+		if err != nil {
+			t.Errorf("impossible d'écrire la réponse : %v", err)
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	manager := NewTokenManager(cfg)
+
+	// Échec de la première récupération.
+	token, err := manager.GetAccessToken()
+
+	if err == nil {
+		t.Fatal("une erreur était attendue")
+	}
+
+	if token != "" {
+		t.Error("aucun token ne devait être retourné")
+	}
+
+	if !strings.Contains(err.Error(), "503") {
+		t.Errorf("erreur inattendue : %v", err)
+	}
+
+	if manager.accessToken != "" {
+		t.Error("aucun token ne devait être enregistré")
+	}
+
+	if !manager.expiresAt.IsZero() || !manager.refreshAt.IsZero() {
+		t.Error("les dates d'expiration ne devaient pas être initialisées")
+	}
+
+	// Nouvelle tentative après l'échec.
+	token, err = manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("la nouvelle tentative aurait dû réussir : %v", err)
+	}
+
+	if token != "test_token_2" {
+		t.Errorf("token incorrect : %s", token)
+	}
+
+	// Simulation d'un token expiré.
+	manager.expiresAt = time.Now().Add(-time.Minute)
+	manager.refreshAt = manager.expiresAt.Add(-30 * time.Second)
+
+	previousToken := manager.accessToken
+	previousExpiration := manager.expiresAt
+	previousRefresh := manager.refreshAt
+
+	// Échec du renouvellement.
+	token, err = manager.GetAccessToken()
+
+	if err == nil {
+		t.Fatal("une erreur de renouvellement était attendue")
+	}
+
+	if token != "" {
+		t.Error("un token expiré ne devait pas être retourné")
+	}
+
+	if !strings.Contains(err.Error(), "503") {
+		t.Errorf("erreur inattendue : %v", err)
+	}
+
+	if manager.accessToken != previousToken {
+		t.Error("le token enregistré a été modifié après un échec")
+	}
+
+	if !manager.expiresAt.Equal(previousExpiration) {
+		t.Error("la date d'expiration a été modifiée après un échec")
+	}
+
+	if !manager.refreshAt.Equal(previousRefresh) {
+		t.Error("la date de renouvellement a été modifiée après un échec")
+	}
+
+	// Nouvelle tentative de renouvellement.
+	token, err = manager.GetAccessToken()
+
+	if err != nil {
+		t.Fatalf("le renouvellement aurait dû réussir : %v", err)
+	}
+
+	if token != "test_token_4" {
+		t.Errorf("token renouvelé incorrect : %s", token)
+	}
+
+	if requestCount.Load() != 4 {
+		t.Errorf(
+			"quatre requêtes attendues, obtenu : %d",
+			requestCount.Load(),
+		)
+	}
+}
+func TestTokenManagerRefreshMargin(t *testing.T) {
+	type testCase struct {
+		name           string
+		expiresIn      int
+		expectedMargin time.Duration
+	}
+
+	tests := []testCase{
+		{
+			name:           "very_short_duration",
+			expiresIn:      10,
+			expectedMargin: 5 * time.Second,
+		},
+		{
+			name:           "short_duration",
+			expiresIn:      20,
+			expectedMargin: 10 * time.Second,
+		},
+		{
+			name:           "odd_duration",
+			expiresIn:      21,
+			expectedMargin: 10500 * time.Millisecond,
+		},
+		{
+			name:           "below_standard_margin",
+			expiresIn:      59,
+			expectedMargin: 29500 * time.Millisecond,
+		},
+		{
+			name:           "margin_limit",
+			expiresIn:      60,
+			expectedMargin: 30 * time.Second,
+		},
+		{
+			name:           "above_margin_limit",
+			expiresIn:      61,
+			expectedMargin: 30 * time.Second,
+		},
+		{
+			name:           "one_hour",
+			expiresIn:      3600,
+			expectedMargin: 30 * time.Second,
+		},
+		{
+			name:           "one_day",
+			expiresIn:      86400,
+			expectedMargin: 30 * time.Second,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+
+				response := fmt.Sprintf(`{
+					"access_token": "test_token",
+					"token_type": "bearer",
+					"expires_in": %d
+				}`, test.expiresIn)
+
+				_, err := w.Write([]byte(response))
+
+				if err != nil {
+					t.Errorf("impossible d'écrire la réponse : %v", err)
+				}
+			}))
+
+			defer server.Close()
+
+			cfg := config.Config{
+				ClientID:     "test_id",
+				ClientSecret: "test_secret",
+				TokenURL:     server.URL,
+			}
+
+			manager := NewTokenManager(cfg)
+
+			before := time.Now()
+
+			token, err := manager.GetAccessToken()
+
+			after := time.Now()
+
+			if err != nil {
+				t.Fatalf("erreur inattendue : %v", err)
+			}
+
+			if token != "test_token" {
+				t.Error("token incorrect")
+			}
+
+			margin := manager.expiresAt.Sub(manager.refreshAt)
+
+			if margin != test.expectedMargin {
+				t.Errorf(
+					"marge attendue : %v, obtenue : %v",
+					test.expectedMargin,
+					margin,
+				)
+			}
+
+			duration := time.Duration(test.expiresIn) * time.Second
+
+			minExpiration := before.Add(duration)
+			maxExpiration := after.Add(duration)
+
+			if manager.expiresAt.Before(minExpiration) ||
+				manager.expiresAt.After(maxExpiration) {
+				t.Error("date d'expiration incorrecte")
+			}
+
+			if !manager.refreshAt.Before(manager.expiresAt) {
+				t.Error("le renouvellement doit précéder l'expiration")
+			}
+
+			if !manager.refreshAt.After(before) {
+				t.Error("la date de renouvellement doit être postérieure au début de la requête")
+			}
+		})
+	}
+}
+func TestTokenManagerDurationOverflow(t *testing.T) {
+	if strconv.IntSize < 64 {
+		t.Skip("ce test nécessite un entier Go de 64 bits")
+	}
+
+	const maxDuration int64 = 1<<63 - 1
+
+	expiresIn := maxDuration/int64(time.Second) + 1
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		response := fmt.Sprintf(`{
+			"access_token": "test_token",
+			"token_type": "bearer",
+			"expires_in": %d
+		}`, expiresIn)
+
+		_, err := w.Write([]byte(response))
+
+		if err != nil {
+			t.Errorf("impossible d'écrire la réponse : %v", err)
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	manager := NewTokenManager(cfg)
+
+	token, err := manager.GetAccessToken()
+
+	if err == nil {
+		t.Fatal("une erreur de dépassement numérique était attendue")
+	}
+
+	if !strings.Contains(strings.ToLower(err.Error()), "durée du token oauth invalide") {
+		t.Errorf("erreur inattendue : %v", err)
+	}
+
+	if token != "" {
+		t.Error("aucun token ne devait être retourné")
+	}
+
+	if manager.accessToken != "" {
+		t.Error("un token avec une durée invalide ne doit pas être enregistré")
+	}
+
+	if !manager.expiresAt.IsZero() || !manager.refreshAt.IsZero() {
+		t.Error("les dates ne doivent pas être initialisées")
+	}
+}
+func TestTokenManagerAlreadyExpired(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(1100 * time.Millisecond)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+
+		response := `{
+			"access_token": "expired_token",
+			"token_type": "bearer",
+			"expires_in": 1
+		}`
+
+		_, err := w.Write([]byte(response))
+
+		if err != nil {
+			t.Errorf("impossible d'écrire la réponse : %v", err)
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	manager := NewTokenManager(cfg)
+
+	token, err := manager.GetAccessToken()
+
+	if err == nil {
+		t.Fatal("une erreur d'expiration était attendue")
+	}
+
+	if !strings.Contains(strings.ToLower(err.Error()), "déjà expiré") {
+		t.Errorf("erreur inattendue : %v", err)
+	}
+
+	if token != "" {
+		t.Error("un token déjà expiré ne doit pas être retourné")
+	}
+
+	if manager.accessToken != "" {
+		t.Error("un token déjà expiré ne doit pas être enregistré")
+	}
+
+	if !manager.expiresAt.IsZero() || !manager.refreshAt.IsZero() {
+		t.Error("les dates ne doivent pas être initialisées")
+	}
+}
+func TestRequestAccessTokenTimeout(t *testing.T) {
+	if testing.Short() {
+		t.Skip("test du timeout HTTP ignoré en mode court")
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		err := r.ParseForm()
+
+		if err != nil {
+			http.Error(w, "formulaire invalide", http.StatusBadRequest)
+			return
+		}
+
+		select {
+		case <-r.Context().Done():
+			return
+
+		case <-time.After(12 * time.Second):
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+	}))
+
+	defer server.Close()
+
+	cfg := config.Config{
+		ClientID:     "test_id",
+		ClientSecret: "test_secret",
+		TokenURL:     server.URL,
+	}
+
+	token, err := RequestAccessToken(cfg)
+
+	if err == nil {
+		t.Fatal("une erreur de timeout était attendue")
+	}
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("une erreur DeadlineExceeded était attendue : %v", err)
+	}
+
+	if token.AccessToken != "" ||
+		token.TokenType != "" ||
+		token.ExpiresIn != 0 {
+		t.Error("une structure TokenResponse vide était attendue")
 	}
 }
