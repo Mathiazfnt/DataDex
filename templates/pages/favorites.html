@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — DataDex</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  {{template "header.html" .}}
+  <main class="container">
+    <div class="page-heading"><p class="eyebrow">Mes selections</p><h1>Favoris</h1></div>
+    <section class="empty-state"><h2>Aucun favori pour le moment</h2><p>Ajoutez une ressource depuis sa page de detail.</p><a class="button button-secondary" href="/collections">Explorer</a></section>
+  </main>
+  {{template "footer.html" .}}
+</body>
+</html>

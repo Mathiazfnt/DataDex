@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — DataDex</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  {{template "header.html" .}}
+  <main class="container">
+    <div class="page-heading"><p class="eyebrow">Collection</p><h1>Familiers</h1></div>
+    <div class="empty-state">
+      <h2>Aucun familier disponible</h2>
+      <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+    </div>
+  </main>
+  {{template "footer.html" .}}
+</body>
+</html>
