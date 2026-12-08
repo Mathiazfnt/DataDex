@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Code}} — DataDex</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  {{template "header.html" .}}
+  <main class="container">
+    <section class="error-panel">
+      <p class="error-code">{{.Code}}</p>
+      <h1>{{.Title}}</h1>
+      <p>{{.Message}}</p>
+      <a class="button" href="/">Retour a l'accueil</a>
+    </section>
+  </main>
+  {{template "footer.html" .}}
+</body>
+</html>

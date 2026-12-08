@@ -1,0 +1,67 @@
+{{define "race-catalog-content"}}
+  <div class="page-heading">
+    <p class="eyebrow">{{.Title}}</p>
+    <h1>{{.Heading}}</h1>
+    <p class="catalog-note">{{.Description}}</p>
+  </div>
+  <form class="search-panel filter-panel" action="{{.Action}}" method="get">
+    <div class="filter-query">
+      <label for="query">Nom de race ou faction</label>
+      <input id="query" name="q" type="search" value="{{.Query}}" placeholder="Ex. humain, Horde">
+    </div>
+    <div class="filter-grid">
+      <div>
+        <label for="faction">Faction</label>
+        <select id="faction" name="faction">
+          <option value="">Toutes les factions</option>
+          {{range .Factions}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div>
+        <label for="class">Classe jouable</label>
+        <select id="class" name="class">
+          <option value="">Toutes les classes</option>
+          {{range .Classes}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div>
+        <label for="allied">Race alliée</label>
+        <select id="allied" name="allied">
+          <option value="">Toutes</option>
+          <option value="yes" {{if eq .Allied "yes"}}selected{{end}}>Alliées uniquement</option>
+          <option value="no" {{if eq .Allied "no"}}selected{{end}}>Non alliées</option>
+        </select>
+      </div>
+    </div>
+    <div class="filter-actions">
+      <button class="button" type="submit">Rechercher et filtrer</button>
+      <a class="button button-secondary" href="{{.Action}}">Réinitialiser</a>
+    </div>
+  </form>
+
+  <section class="catalog-results" aria-live="polite">
+    <p class="result-count">{{.ResultCount}} résultat(s)</p>
+    {{if .Races}}
+      <div class="resource-grid">
+        {{range .Races}}
+          <article class="resource-card">
+            <p class="eyebrow">{{.Faction}}{{if .IsAllied}} · Race alliée{{end}}</p>
+            <h2>{{.Name}}</h2>
+            <p>Classes : {{range $index, $class := .PlayableClasses}}{{if $index}}, {{end}}{{$class}}{{end}}</p>
+            <a href="/races/detail/{{.ID}}">Voir les détails</a>
+          </article>
+        {{end}}
+      </div>
+    {{else}}
+      <div class="empty-state">
+        <h2>Aucun résultat</h2>
+        <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+        <a class="button button-secondary" href="{{.Action}}">Effacer les critères</a>
+      </div>
+    {{end}}
+  </section>
+{{end}}

@@ -1,12 +1,20 @@
 # DataDex - To-do list
 
+## Point d'avancement
+- Socle du dépôt intégré : module Go, squelette du projet, routes HTTP, templates, CSS et système de rendu.
+- Point testé : le routeur couvre les routes publiques, les détails, les favoris POST, les fichiers statiques et les erreurs ; le moteur de templates est également testé.
+- Réalisations principales : interface statique multipage, routes locales, recherche dans les races/classes/familiers de démonstration et filtres cumulables pour les races.
+- Points restant à démarrer : configuration utilisable, OAuth, API Battle.net, données dynamiques, pagination et favoris persistants.
+- Limite actuelle : recherche et filtres utilisent un catalogue local de démonstration ; ils ne sont pas encore reliés aux données Battle.net.
+- Note : `go test ./...` échoue actuellement sur plusieurs dossiers dont les fichiers Go sont encore vides.
+
 ## 00 — Préparation
-- [ ] [Commun] Extraire et intégrer l'architecture ZIP
-- [ ] [Commun] Retirer les extensions .todo
+- [x] [Commun] Extraire et intégrer l'architecture ZIP
+- [x] [Commun] Retirer les extensions .todo
 - [ ] [Commun] Initialiser les déclarations de packages Go
-- [ ] [Commun] Vérifier Go et les dépendances
-- [ ] [Commun] Configurer le dépôt Git et les accès
-- [ ] [Commun] Vérifier le .gitignore
+- [x] [Commun] Vérifier Go et les dépendances
+- [x] [Commun] Configurer le dépôt Git et les accès
+- [x] [Commun] Vérifier le .gitignore
 - [ ] [Commun] Mettre à jour le README pour Battle.net
 - [ ] [Commun] Confirmer l'autorisation de travailler à deux
 
@@ -17,15 +25,15 @@
 - [ ] [Gautier] Tester les index et détails des classes
 - [ ] [Gautier] Tester les index et détails des familiers
 - [ ] [Gautier] Identifier les propriétés JSON réellement disponibles
-- [ ] [Mathias] Concevoir les maquettes des pages
-- [ ] [Mathias] Définir les routes locales
+- [x] [Mathias] Concevoir les maquettes des pages
+- [x] [Mathias] Définir les routes locales
 - [ ] [Commun] Valider les structures et contrats de fonctions communs
 
 ## 02 — Configuration et OAuth
 - [ ] [Gautier] Déclarer la structure Config
 - [ ] [Gautier] Créer LoadConfig
 - [ ] [Gautier] Charger les variables d'environnement
-- [ ] [Gautier] Contrôler les paramètres obligaGautierres
+- [ ] [Gautier] Contrôler les paramètres obligatoires
 - [ ] [Gautier] Déclarer TokenResponse
 - [ ] [Gautier] Développer RequestAccessToken
 - [ ] [Gautier] Décoder la réponse OAuth
@@ -38,16 +46,16 @@
 - [ ] [Gautier] Tester l'authentification
 
 ## 03 — Serveur HTTP et templates
-- [ ] [Mathias] Initialiser le serveur HTTP
-- [ ] [Mathias] Configurer les routes
-- [ ] [Mathias] Créer le système de rendu HTML
-- [ ] [Mathias] Créer le header commun
-- [ ] [Mathias] Créer le footer commun
-- [ ] [Mathias] Créer la page d'accueil
-- [ ] [Mathias] Créer la page des collections
-- [ ] [Mathias] Servir les ressources statiques
-- [ ] [Mathias] Créer les premières pages d'erreur
-- [ ] [Mathias] Tester les routes
+- [x] [Mathias] Initialiser le serveur HTTP
+- [x] [Mathias] Configurer les routes
+- [x] [Mathias] Créer le système de rendu HTML
+- [x] [Mathias] Créer le header commun
+- [x] [Mathias] Créer le footer commun
+- [x] [Mathias] Créer la page d'accueil
+- [x] [Mathias] Créer la page des collections
+- [x] [Mathias] Servir les ressources statiques
+- [x] [Mathias] Créer les premières pages d'erreur
+- [x] [Mathias] Tester les routes
 
 ## 04 — Client API
 - [ ] [Gautier] Configurer le client HTTP et son timeout
@@ -67,30 +75,30 @@
 - [ ] [Gautier] Récupérer l'index des races
 - [ ] [Gautier] Récupérer les détails des races
 - [ ] [Gautier] Construire la collection complète des races
-- [ ] [Mathias] Afficher la collection des races
-- [ ] [Mathias] Afficher les détails d'une race
+- [x] [Mathias] Afficher la collection des races
+- [x] [Mathias] Afficher les détails d'une race
 - [ ] [Commun] Valider la première intégration API et HTML
 - [ ] [Gautier] Déclarer Class et ClassIndex
 - [ ] [Gautier] Récupérer les classes et leurs détails
-- [ ] [Mathias] Afficher les classes et leurs détails
+- [x] [Mathias] Afficher les classes et leurs détails
 - [ ] [Gautier] Déclarer Pet et PetIndex
 - [ ] [Gautier] Récupérer les familiers et leurs détails nécessaires
-- [ ] [Mathias] Afficher les familiers et leurs détails
+- [x] [Mathias] Afficher les familiers et leurs détails
 
 ## 06 — Recherche et filtres
-- [ ] [Mathias] Créer la structure des paramètres de recherche
-- [ ] [Mathias] Développer NormalizeSearch
-- [ ] [Mathias] Développer SearchRaces
-- [ ] [Mathias] Rechercher sur deux propriétés
-- [ ] [Mathias] Créer la page de résultats
-- [ ] [Mathias] Définir trois propriétés filtrables pertinentes
-- [ ] [Mathias] Développer FilterRaces
-- [ ] [Mathias] Générer les options de filtrage
-- [ ] [Mathias] Implémenter les filtres cumulables
-- [ ] [Mathias] Permettre la réinitialisation des filtres
-- [ ] [Mathias] Gérer les résultats vides
-- [ ] [Mathias] Tester les combinaisons recherche et filtres
-- [ ] [Mathias] Étendre les traitements aux autres collections selon le périmètre validé
+- [x] [Mathias] Créer la structure des paramètres de recherche
+- [x] [Mathias] Développer NormalizeSearch
+- [x] [Mathias] Développer SearchRaces
+- [x] [Mathias] Rechercher sur deux propriétés
+- [x] [Mathias] Créer la page de résultats
+- [x] [Mathias] Définir trois propriétés filtrables pertinentes
+- [x] [Mathias] Développer FilterRaces
+- [x] [Mathias] Générer les options de filtrage
+- [x] [Mathias] Implémenter les filtres cumulables
+- [x] [Mathias] Permettre la réinitialisation des filtres
+- [x] [Mathias] Gérer les résultats vides
+- [x] [Mathias] Tester les combinaisons recherche et filtres
+- [x] [Mathias] Étendre la recherche aux races, classes et familiers du catalogue de démonstration
 
 ## 07 — Cache
 - [ ] [Gautier] Définir la structure du cache
@@ -126,10 +134,10 @@
 - [ ] [Gautier] Gérer les fichiers absents et corrompus
 - [ ] [Gautier] Protéger les opérations de lecture et écriture
 - [ ] [Gautier] Tester la persistance après redémarrage
-- [ ] [Mathias] Créer les routes POST des favoris
-- [ ] [Mathias] Créer les handlers d'ajout et de suppression
+- [x] [Mathias] Créer les routes POST des favoris
+- [x] [Mathias] Créer les handlers d'ajout et de suppression
 - [ ] [Mathias] Ajouter les boutons de favoris
-- [ ] [Mathias] Créer la page de gestion des favoris
+- [x] [Mathias] Créer la page de gestion des favoris
 - [ ] [Mathias] Afficher les messages de confirmation
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
 
@@ -141,22 +149,22 @@
 - [ ] [Gautier] Contrôler les accès concurrents
 - [ ] [Gautier] Vérifier les erreurs et les logs
 - [ ] [Commun] Sécuriser les formulaires POST
-- [ ] [Mathias] Définir la palette graphique
-- [ ] [Mathias] Créer les composants CSS
+- [x] [Mathias] Définir la palette graphique
+- [x] [Mathias] Créer les composants CSS
 - [ ] [Mathias] Intégrer les médias
-- [ ] [Mathias] Harmoniser les cartes des collections
-- [ ] [Mathias] Finaliser le responsive
-- [ ] [Mathias] Finaliser les pages d'erreur
-- [ ] [Mathias] Vérifier la navigation et la lisibilité
+- [x] [Mathias] Harmoniser les cartes des collections
+- [x] [Mathias] Finaliser le responsive
+- [x] [Mathias] Finaliser les pages d'erreur
+- [x] [Mathias] Vérifier la navigation et la lisibilité
 
 ## 11 — Tests et livraison
 - [ ] [Gautier] Tester OAuth et son renouvellement automatique
 - [ ] [Gautier] Tester les interruptions de l'API
 - [ ] [Gautier] Tester les erreurs JSON et HTTP
 - [ ] [Gautier] Tester le stockage concurrent
-- [ ] [Mathias] Tester toutes les routes
-- [ ] [Mathias] Tester la recherche
-- [ ] [Mathias] Tester les trois filtres cumulables
+- [x] [Mathias] Tester toutes les routes
+- [x] [Mathias] Tester la recherche
+- [x] [Mathias] Tester les trois filtres cumulables
 - [ ] [Mathias] Tester la pagination combinée aux filtres
 - [ ] [Mathias] Tester les favoris depuis l'interface
 - [ ] [Commun] Réaliser une revue croisée du code
@@ -171,7 +179,7 @@
 - [ ] [Commun] Préparer la présentation au formateur
 
 ## 12 — Extensions facultatives
-- [ ] [Commun] Confirmer que les exigences obligaGautierres sont terminées
+- [ ] [Commun] Confirmer que les exigences obligatoires sont terminées
 - [ ] [Gautier] Ajouter la collection des montures si pertinent
 - [ ] [Mathias] Ajouter le tri alphabétique
 - [ ] [Mathias] Ajouter des statistiques
