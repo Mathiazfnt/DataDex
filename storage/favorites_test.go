@@ -4,7 +4,6 @@ import (
 	"DataDex/models"
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -28,11 +27,10 @@ func newFavoriteTestStore(t *testing.T) (*FavoriteStore, string) {
 	return store, path
 }
 
-func favoriteTestValue(resourceType string, id int, name string) models.Favorite {
+func favoriteTestValue(resourceType string, id int) models.Favorite {
 	return models.Favorite{
 		Type:    resourceType,
 		ID:      id,
-		Name:    name,
 		AddedAt: time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC),
 	}
 }
@@ -107,9 +105,11 @@ func TestFavoriteStoreMissingFile(t *testing.T) {
 func TestFavoriteStoreAdd(t *testing.T) {
 	store, path := newFavoriteTestStore(t)
 
-	expected := favoriteTestValue("race", 1, "Humain")
+	expected := favoriteTestValue("race", 1)
 
-	err := store.Add(expected)
+	favoriteWithDisplayName := expected
+	favoriteWithDisplayName.Name = "Humain"
+	err := store.Add(favoriteWithDisplayName)
 
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +191,7 @@ func TestFavoriteStoreAutomaticTimestamp(t *testing.T) {
 func TestFavoriteStoreDuplicate(t *testing.T) {
 	store, path := newFavoriteTestStore(t)
 
-	first := favoriteTestValue("race", 1, "Humain")
+	first := favoriteTestValue("race", 1)
 
 	if err := store.Add(first); err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestFavoriteStoreDuplicate(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	duplicate := favoriteTestValue("race", 1, "Nom modifié")
+	duplicate := favoriteTestValue("race", 1)
 	duplicate.AddedAt = duplicate.AddedAt.Add(time.Hour)
 
 	if err := store.Add(duplicate); err != nil {
@@ -235,9 +235,9 @@ func TestFavoriteStoreSameIDDifferentTypes(t *testing.T) {
 	store, _ := newFavoriteTestStore(t)
 
 	expected := []models.Favorite{
-		favoriteTestValue("race", 1, "Humain"),
-		favoriteTestValue("class", 1, "Guerrier"),
-		favoriteTestValue("pet", 1, "Mascotte"),
+		favoriteTestValue("race", 1),
+		favoriteTestValue("class", 1),
+		favoriteTestValue("pet", 1),
 	}
 
 	for _, favorite := range expected {
@@ -265,33 +265,23 @@ func TestFavoriteStoreInvalidAdd(t *testing.T) {
 	}{
 		{
 			"invalid_type",
-			favoriteTestValue("unknown", 1, "Test"),
+			favoriteTestValue("unknown", 1),
 			"type de favori invalide",
 		},
 		{
 			"empty_type",
-			favoriteTestValue("", 1, "Test"),
+			favoriteTestValue("", 1),
 			"type de favori invalide",
 		},
 		{
 			"zero_id",
-			favoriteTestValue("race", 0, "Test"),
+			favoriteTestValue("race", 0),
 			"identifiant de favori invalide",
 		},
 		{
 			"negative_id",
-			favoriteTestValue("race", -1, "Test"),
+			favoriteTestValue("race", -1),
 			"identifiant de favori invalide",
-		},
-		{
-			"empty_name",
-			favoriteTestValue("race", 1, ""),
-			"nom du favori ne peut pas être vide",
-		},
-		{
-			"whitespace_name",
-			favoriteTestValue("race", 1, "   "),
-			"nom du favori ne peut pas être vide",
 		},
 	}
 
@@ -313,7 +303,7 @@ func TestFavoriteStoreInvalidAdd(t *testing.T) {
 func TestFavoriteStoreContains(t *testing.T) {
 	store, _ := newFavoriteTestStore(t)
 
-	if err := store.Add(favoriteTestValue("race", 1, "Humain")); err != nil {
+	if err := store.Add(favoriteTestValue("race", 1)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -372,8 +362,8 @@ func TestFavoriteStoreInvalidIdentity(t *testing.T) {
 func TestFavoriteStoreRemove(t *testing.T) {
 	store, _ := newFavoriteTestStore(t)
 
-	first := favoriteTestValue("race", 1, "Humain")
-	second := favoriteTestValue("class", 1, "Guerrier")
+	first := favoriteTestValue("race", 1)
+	second := favoriteTestValue("class", 1)
 
 	for _, favorite := range []models.Favorite{first, second} {
 		if err := store.Add(favorite); err != nil {
@@ -413,7 +403,7 @@ func TestFavoriteStoreRemove(t *testing.T) {
 func TestFavoriteStoreRemoveMissing(t *testing.T) {
 	store, path := newFavoriteTestStore(t)
 
-	if err := store.Add(favoriteTestValue("race", 1, "Humain")); err != nil {
+	if err := store.Add(favoriteTestValue("race", 1)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -441,7 +431,7 @@ func TestFavoriteStoreRemoveMissing(t *testing.T) {
 func TestFavoriteStorePersistence(t *testing.T) {
 	firstStore, path := newFavoriteTestStore(t)
 
-	expected := favoriteTestValue("class", 8, "Mage")
+	expected := favoriteTestValue("class", 8)
 
 	if err := firstStore.Add(expected); err != nil {
 		t.Fatal(err)
@@ -465,10 +455,45 @@ func TestFavoriteStorePersistence(t *testing.T) {
 	}
 }
 
+func TestFavoriteStoreMigratesLegacyNames(t *testing.T) {
+	store, path := newFavoriteTestStore(t)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	legacy := []byte(`[{"type":"race","id":1,"name":"Humain","added_at":"2026-12-10T09:00:00Z"},{"type":"pet","id":39,"name":"Chat","added_at":"2026-12-10T09:00:00Z"}]`)
+	if err := os.WriteFile(path, legacy, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	favorites, err := store.List()
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []models.Favorite{favoriteTestValue("race", 1), favoriteTestValue("pet", 39)}
+	if !reflect.DeepEqual(favorites, expected) {
+		t.Fatalf("les références et dates devaient être conservées : %+v", favorites)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(data, []byte(`"name"`)) {
+		t.Error("le fichier historique contient toujours les noms Blizzard")
+	}
+
+	reopened, err := NewFavoriteStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := reopened.List(); err != nil || !reflect.DeepEqual(got, expected) {
+		t.Fatalf("la liste devait survivre à la migration : %+v, %v", got, err)
+	}
+}
+
 func TestFavoriteStoreListIsolation(t *testing.T) {
 	store, _ := newFavoriteTestStore(t)
 
-	expected := favoriteTestValue("race", 1, "Humain")
+	expected := favoriteTestValue("race", 1)
 
 	if err := store.Add(expected); err != nil {
 		t.Fatal(err)
@@ -480,7 +505,7 @@ func TestFavoriteStoreListIsolation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	first[0].Name = "Modifié"
+	first[0].ID = 2
 
 	second, err := store.List()
 
@@ -504,7 +529,6 @@ func TestFavoriteStoreCorruptedFile(t *testing.T) {
 		{"object", `{}`},
 		{"invalid_type", `[{"type":"unknown","id":1,"name":"Test"}]`},
 		{"invalid_id", `[{"type":"race","id":0,"name":"Test"}]`},
-		{"invalid_name", `[{"type":"race","id":1,"name":""}]`},
 		{"invalid_date", `[{"type":"race","id":1,"name":"Test","added_at":"invalid"}]`},
 		{
 			"duplicate_resource",
@@ -537,7 +561,7 @@ func TestFavoriteStoreCorruptedFile(t *testing.T) {
 				t.Error("le fichier corrompu devait être refusé")
 			}
 
-			if err := store.Add(favoriteTestValue("race", 2, "Orc")); err == nil {
+			if err := store.Add(favoriteTestValue("race", 2)); err == nil {
 				t.Error("l'ajout devait échouer")
 			}
 
@@ -592,7 +616,7 @@ func TestFavoriteStoreOversizedFile(t *testing.T) {
 func TestFavoriteStoreOversizedWrite(t *testing.T) {
 	store, path := newFavoriteTestStore(t)
 
-	if err := store.Add(favoriteTestValue("race", 1, "Humain")); err != nil {
+	if err := store.Add(favoriteTestValue("race", 1)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -602,14 +626,11 @@ func TestFavoriteStoreOversizedWrite(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	largeFavorite := favoriteTestValue(
-		"race",
-		2,
-		strings.Repeat("x", int(maxFavoritesFileSize)),
-	)
-
-	err = store.Add(largeFavorite)
-
+	manyFavorites := make([]models.Favorite, 60_000)
+	for i := range manyFavorites {
+		manyFavorites[i] = favoriteTestValue("race", i+1)
+	}
+	err = store.writeLocked(manyFavorites)
 	checkFavoriteStoreError(t, err, "taille maximale")
 
 	after, err := os.ReadFile(path)
@@ -654,11 +675,7 @@ func TestFavoriteStoreConcurrentAdd(t *testing.T) {
 
 			<-start
 
-			favorite := favoriteTestValue(
-				"race",
-				id,
-				fmt.Sprintf("Race %d", id),
-			)
+			favorite := favoriteTestValue("race", id)
 
 			if err := store.Add(favorite); err != nil {
 				t.Error(err)
@@ -709,7 +726,7 @@ func TestFavoriteStoreConcurrentDuplicate(t *testing.T) {
 		go func() {
 			defer wg.Done()
 
-			if err := store.Add(favoriteTestValue("race", 1, "Humain")); err != nil {
+			if err := store.Add(favoriteTestValue("race", 1)); err != nil {
 				t.Error(err)
 			}
 		}()
@@ -734,7 +751,7 @@ func TestFavoriteStoreConcurrentRemove(t *testing.T) {
 	const count = 20
 
 	for i := 1; i <= count; i++ {
-		if err := store.Add(favoriteTestValue("pet", i, fmt.Sprintf("Pet %d", i))); err != nil {
+		if err := store.Add(favoriteTestValue("pet", i)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -770,7 +787,7 @@ func TestFavoriteStoreTemporaryFileCleanup(t *testing.T) {
 	store, path := newFavoriteTestStore(t)
 
 	for i := 1; i <= 5; i++ {
-		if err := store.Add(favoriteTestValue("race", i, "Test")); err != nil {
+		if err := store.Add(favoriteTestValue("race", i)); err != nil {
 			t.Fatal(err)
 		}
 	}

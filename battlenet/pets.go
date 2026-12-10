@@ -32,30 +32,25 @@ func (client *Client) GetPetIndex() (models.PetIndex, error) {
 		len(result.Pets),
 	)
 
+	// Certaines entrées Blizzard n'ont pas de nom pour la langue demandée.
+	// Elles ne sont pas affichables, mais ne doivent pas bloquer le catalogue.
+	namedPets := result.Pets[:0]
 	for index, pet := range result.Pets {
 		if pet.ID <= 0 {
-			return models.PetIndex{}, fmt.Errorf(
-				"identifiant de mascotte invalide à l'index %d",
-				index,
-			)
+			return models.PetIndex{}, fmt.Errorf("identifiant de mascotte invalide à l'index %d", index)
 		}
-
-		if strings.TrimSpace(pet.Name) == "" {
-			return models.PetIndex{}, fmt.Errorf(
-				"nom manquant pour la mascotte %d",
-				pet.ID,
-			)
-		}
-
 		if seenIDs[pet.ID] {
-			return models.PetIndex{}, fmt.Errorf(
-				"identifiant de mascotte dupliqué : %d",
-				pet.ID,
-			)
+			return models.PetIndex{}, fmt.Errorf("identifiant de mascotte dupliqué : %d", pet.ID)
 		}
-
 		seenIDs[pet.ID] = true
+		if strings.TrimSpace(pet.Name) != "" {
+			namedPets = append(namedPets, pet)
+		}
 	}
+	if len(namedPets) == 0 {
+		return models.PetIndex{}, fmt.Errorf("nom manquant pour toutes les mascottes de l'index")
+	}
+	result.Pets = namedPets
 
 	return result, nil
 }

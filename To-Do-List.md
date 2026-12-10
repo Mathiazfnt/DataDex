@@ -5,25 +5,25 @@ Les cases de Gautier reflètent les fonctions disponibles sur `Dev_Backend` et l
 ## 00 — Préparation
 - [ ] [Commun] Extraire et intégrer l'architecture ZIP
 - [ ] [Commun] Retirer les extensions .todo
-- [ ] [Commun] Initialiser les déclarations de packages Go
-- [ ] [Commun] Vérifier Go et les dépendances
+- [x] [Commun] Initialiser les déclarations de packages Go
+- [x] [Commun] Vérifier Go et les dépendances
 - [ ] [Commun] Configurer le dépôt Git et les accès
-- [ ] [Commun] Vérifier le .gitignore
+- [x] [Commun] Vérifier le .gitignore
 - [x] [Commun] Mettre à jour le README pour Battle.net
 - [ ] [Commun] Confirmer l'autorisation de travailler à deux
 
 ## 01 — Conception et exploration
-- [ ] [Gautier] Créer le client développeur Battle.net
-- [ ] [Gautier] Tester OAuth dans Postman
-- [ ] [Gautier] Tester les index et détails des races
-- [ ] [Gautier] Tester les index et détails des classes
-- [ ] [Gautier] Tester les index et détails des familiers
-- [ ] [Gautier] Confirmer les propriétés JSON disponibles avec des réponses Blizzard représentatives
+- [x] [Gautier] Créer le client développeur Battle.net
+- [x] [Gautier] Valider OAuth auprès de Battle.net avec le client Go
+- [x] [Gautier] Tester les index et détails des races
+- [x] [Gautier] Tester les index et détails des classes
+- [x] [Gautier] Tester les index et détails des familiers
+- [x] [Gautier] Valider les champs JSON sur des réponses Blizzard et traiter les mascottes sans nom
 - [ ] [Mathias] Concevoir les maquettes des pages
 - [ ] [Mathias] Définir les routes locales
 - [ ] [Commun] Valider les structures et contrats de fonctions communs
 
-Les tests d’exploration sont présents. Les cases ci-dessus correspondent aux vérifications directes auprès de Blizzard ou dans Postman.
+Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAuth a été vérifié avec la suite Go et le client développeur existant.
 
 ## 02 — Configuration et OAuth
 - [x] [Gautier] Déclarer la structure Config
@@ -104,7 +104,7 @@ Les tests d’exploration sont présents. Les cases ci-dessus correspondent aux 
 - [x] [Gautier] Gérer l'expiration des données
 - [x] [Gautier] Protéger les accès concurrents
 - [x] [Gautier] Intégrer le cache au service de collections
-- [ ] [Gautier] Finaliser la purge des valeurs expirées et la conservation des données Blizzard persistées
+- [x] [Gautier] Purger les valeurs expirées du cache et retirer les noms Blizzard du stockage des favoris
 - [x] [Gautier] Tester le cache
 
 ## 08 — Pagination
@@ -165,9 +165,10 @@ Les tests d’exploration sont présents. Les cases ci-dessus correspondent aux 
 - [ ] [Mathias] Tester la pagination combinée aux filtres
 - [ ] [Mathias] Tester les favoris depuis l'interface
 - [x] [Gautier] Fournir un .env.example sans secret et documenter le contrat des services
+- [x] [Gautier] Préparer une archive back-end sans identifiants ni données locales
 - [ ] [Commun] Raccorder le catalogue et les favoris aux handlers lors de l’intégration des branches
 - [ ] [Commun] Réaliser une revue croisée du code
-- [ ] [Commun] Documenter les routes
+- [x] [Commun] Documenter les routes définies sur main
 - [x] [Commun] Documenter les endpoints
 - [x] [Commun] Documenter l'architecture
 - [x] [Commun] Documenter l'installation et les variables d'environnement
@@ -179,7 +180,7 @@ Les tests d’exploration sont présents. Les cases ci-dessus correspondent aux 
 
 ## 12 — Extensions facultatives
 - [ ] [Commun] Confirmer que les exigences obligatoires sont terminées
-- [ ] [Gautier] Ajouter la collection des montures si pertinent
+- [ ] [Gautier, facultatif] Ajouter les montures si le binôme les retient pour une version ultérieure
 - [ ] [Mathias] Ajouter le tri alphabétique
 - [ ] [Mathias] Ajouter des statistiques
 - [ ] [Commun] Démontrer le bonus OAuth au formateur

@@ -71,6 +71,20 @@ func TestGetPetIndex(t *testing.T) {
 			},
 		},
 		{
+			name:   "unnamed_entries_do_not_break_catalog",
+			status: http.StatusOK,
+			response: `{"pets":[
+				{"id":3425,"name":""},
+				{"id":39,"name":"Chat"},
+				{"id":3246},
+				{"id":40,"name":"Chien"}
+			]}`,
+			expected: []models.ResourceReference{
+				{ID: 39, Name: "Chat"},
+				{ID: 40, Name: "Chien"},
+			},
+		},
+		{
 			name:   "duplicate_names",
 			status: http.StatusOK,
 			response: `{"pets":[

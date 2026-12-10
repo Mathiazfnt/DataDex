@@ -2,7 +2,6 @@ package battlenet
 
 import (
 	"DataDex/models"
-	"encoding/json"
 	"fmt"
 	"testing"
 )
@@ -12,28 +11,10 @@ import (
 func TestBattleNetPetDetailsIntegration(t *testing.T) {
 	client := newDiscoveryClient(t)
 
-	rawIndex := fetchDiscoveryJSON(
-		t,
-		client,
-		"/data/wow/pet/index",
-	)
-
-	type petIndex struct {
-		Pets []models.ResourceReference `json:"pets"`
-	}
-
-	var index petIndex
-
-	err := json.Unmarshal(rawIndex, &index)
-
+	index, err := client.GetPetIndex()
 	if err != nil {
-		t.Fatalf(
-			"impossible de décoder l'index des mascottes : %v",
-			err,
-		)
+		t.Fatal(err)
 	}
-
-	validateDiscoveryReferences(t, index.Pets)
 
 	petCount := len(index.Pets)
 
@@ -44,16 +25,10 @@ func TestBattleNetPetDetailsIntegration(t *testing.T) {
 		petCount,
 	)
 
-	t.Logf(
-		"Taille de la réponse JSON : %d octets",
-		len(rawIndex),
-	)
-
 	// Affichage d'un aperçu de l'index.
 	previewCount := min(20, petCount)
 
-	for index := 0; index < previewCount; index++ {
-		pet := indexPetReference(index, rawIndex, t)
+	for _, pet := range index.Pets[:previewCount] {
 
 		t.Logf(
 			"ID : %d | Nom : %s",
@@ -132,30 +107,4 @@ func TestBattleNetPetDetailsIntegration(t *testing.T) {
 	}
 
 	t.Log("========== FIN DE L'ANALYSE DES MASCOTTES ==========")
-}
-
-// indexPetReference extrait une référence
-// à partir de l'index JSON des mascottes.
-func indexPetReference(
-	position int,
-	rawIndex json.RawMessage,
-	t *testing.T,
-) models.ResourceReference {
-	t.Helper()
-
-	var index struct {
-		Pets []models.ResourceReference `json:"pets"`
-	}
-
-	err := json.Unmarshal(rawIndex, &index)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if position < 0 || position >= len(index.Pets) {
-		t.Fatalf("position invalide : %d", position)
-	}
-
-	return index.Pets[position]
 }

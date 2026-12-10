@@ -12,7 +12,7 @@ Depuis la racine du dépôt, avec Go 1.27.1 ou une version compatible avec `go.m
 Copy-Item .env.example .env
 ```
 
-Cette commande sert à la première installation. Si ton fichier `.env` existe déjà, utilise-le. Renseigne tes identifiants Battle.net dans `BATTLENET_CLIENT_ID` et `BATTLENET_CLIENT_SECRET`. Le port par défaut est `6069`. Garde `.env` local et exclus-le des ZIP de remise.
+Cette commande sert à la première installation. Si ton fichier `.env` existe déjà, utilise-le. Renseigne tes identifiants Battle.net dans `BATTLENET_CLIENT_ID` et `BATTLENET_CLIENT_SECRET`. Garde `.env` local et exclus-le des ZIP de remise.
 
 ```powershell
 go build ./...

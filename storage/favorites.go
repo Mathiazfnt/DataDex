@@ -56,55 +56,30 @@ func validateFavoriteIdentity(resourceType string, id int) error {
 	return nil
 }
 
-// validateFavorite vérifie l'intégrité d'un favori.
-func validateFavorite(favorite models.Favorite) error {
-	var err error = validateFavoriteIdentity(
-		favorite.Type,
-		favorite.ID,
-	)
-
-	if err != nil {
-		return err
-	}
-
-	if strings.TrimSpace(favorite.Name) == "" {
-		return fmt.Errorf(
-			"le nom du favori ne peut pas être vide",
-		)
-	}
-
-	return nil
+// storedFavorite contient la préférence utilisateur. LegacyName permet
+// de reconnaître et de nettoyer les fichiers des versions précédentes.
+type storedFavorite struct {
+	Type       string          `json:"type"`
+	ID         int             `json:"id"`
+	AddedAt    time.Time       `json:"added_at"`
+	LegacyName json.RawMessage `json:"name,omitempty"`
 }
 
 // readLocked lit le fichier JSON des favoris.
 // Le mutex doit être verrouillé avant son appel.
 func (store *FavoriteStore) readLocked() ([]models.Favorite, error) {
-	var file *os.File
-	var err error
-
-	file, err = os.Open(store.path)
-
+	file, err := os.Open(store.path)
 	if os.IsNotExist(err) {
 		return []models.Favorite{}, nil
 	}
-
 	if err != nil {
-		return nil, fmt.Errorf(
-			"impossible d'ouvrir le fichier des favoris : %w",
-			err,
-		)
+		return nil, fmt.Errorf("impossible d'ouvrir le fichier des favoris : %w", err)
 	}
 
-	defer file.Close()
+	reader := io.LimitReader(file, maxFavoritesFileSize+1)
 
-	var reader io.Reader = io.LimitReader(
-		file,
-		maxFavoritesFileSize+1,
-	)
-
-	var data []byte
-
-	data, err = io.ReadAll(reader)
+	data, err := io.ReadAll(reader)
+	closeErr := file.Close()
 
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -113,15 +88,19 @@ func (store *FavoriteStore) readLocked() ([]models.Favorite, error) {
 		)
 	}
 
+	if closeErr != nil {
+		return nil, fmt.Errorf("impossible de fermer le fichier des favoris : %w", closeErr)
+	}
+
 	if int64(len(data)) > maxFavoritesFileSize {
 		return nil, fmt.Errorf(
 			"le fichier des favoris dépasse la taille maximale autorisée",
 		)
 	}
 
-	var favorites []models.Favorite
+	var stored []storedFavorite
 
-	err = json.Unmarshal(data, &favorites)
+	err = json.Unmarshal(data, &stored)
 
 	if err != nil {
 		return nil, fmt.Errorf(
@@ -130,7 +109,7 @@ func (store *FavoriteStore) readLocked() ([]models.Favorite, error) {
 		)
 	}
 
-	if favorites == nil {
+	if stored == nil {
 		return nil, fmt.Errorf(
 			"le fichier des favoris doit contenir un tableau JSON",
 		)
@@ -141,36 +120,28 @@ func (store *FavoriteStore) readLocked() ([]models.Favorite, error) {
 		id           int
 	}
 
-	var seenKeys map[favoriteKey]bool = make(
-		map[favoriteKey]bool,
-		len(favorites),
-	)
-
-	for index, favorite := range favorites {
-		err = validateFavorite(favorite)
-
-		if err != nil {
-			return nil, fmt.Errorf(
-				"favori invalide à l'index %d : %w",
-				index,
-				err,
-			)
+	seenKeys := make(map[favoriteKey]bool, len(stored))
+	favorites := make([]models.Favorite, 0, len(stored))
+	var needsMigration bool
+	for index, favorite := range stored {
+		if err := validateFavoriteIdentity(favorite.Type, favorite.ID); err != nil {
+			return nil, fmt.Errorf("favori invalide à l'index %d : %w", index, err)
 		}
-
-		var key favoriteKey = favoriteKey{
-			resourceType: favorite.Type,
-			id:           favorite.ID,
-		}
-
+		key := favoriteKey{resourceType: favorite.Type, id: favorite.ID}
 		if seenKeys[key] {
-			return nil, fmt.Errorf(
-				"favori dupliqué dans le fichier : %s/%d",
-				favorite.Type,
-				favorite.ID,
-			)
+			return nil, fmt.Errorf("favori dupliqué dans le fichier : %s/%d", favorite.Type, favorite.ID)
 		}
-
 		seenKeys[key] = true
+		needsMigration = needsMigration || favorite.LegacyName != nil
+		favorites = append(favorites, models.Favorite{
+			Type: favorite.Type, ID: favorite.ID, AddedAt: favorite.AddedAt,
+		})
+	}
+
+	if needsMigration {
+		if err := store.writeLocked(favorites); err != nil {
+			return nil, fmt.Errorf("impossible de retirer les anciens noms des favoris : %w", err)
+		}
 	}
 
 	return favorites, nil
@@ -180,18 +151,13 @@ func (store *FavoriteStore) readLocked() ([]models.Favorite, error) {
 // temporaire avant de remplacer le fichier principal.
 // Le mutex doit être verrouillé avant son appel.
 func (store *FavoriteStore) writeLocked(favorites []models.Favorite) error {
-	if favorites == nil {
-		favorites = []models.Favorite{}
+	stored := make([]storedFavorite, 0, len(favorites))
+	for _, favorite := range favorites {
+		stored = append(stored, storedFavorite{
+			Type: favorite.Type, ID: favorite.ID, AddedAt: favorite.AddedAt,
+		})
 	}
-
-	var data []byte
-	var err error
-
-	data, err = json.MarshalIndent(
-		favorites,
-		"",
-		"    ",
-	)
+	data, err := json.MarshalIndent(stored, "", "    ")
 
 	if err != nil {
 		return fmt.Errorf(
@@ -286,7 +252,8 @@ func (store *FavoriteStore) writeLocked(favorites []models.Favorite) error {
 	return nil
 }
 
-// List retourne l'ensemble des favoris enregistrés.
+// List retourne les références et les dates enregistrées. Les noms
+// sont résolus par le service de favoris à partir du catalogue.
 func (store *FavoriteStore) List() ([]models.Favorite, error) {
 	store.mutex.Lock()
 	defer store.mutex.Unlock()
@@ -329,7 +296,7 @@ func (store *FavoriteStore) Contains(resourceType string, id int) (bool, error) 
 // Add ajoute un favori.
 // Un favori déjà présent n'est pas ajouté une deuxième fois.
 func (store *FavoriteStore) Add(favorite models.Favorite) error {
-	var err error = validateFavorite(favorite)
+	var err error = validateFavoriteIdentity(favorite.Type, favorite.ID)
 
 	if err != nil {
 		return err

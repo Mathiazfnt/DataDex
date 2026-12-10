@@ -58,7 +58,7 @@ Créer un `CatalogService` avec `services.NewCatalogService(client, cfg.CacheTTL
 | Détail mascotte | `GetPet(id)` | `models.Pet`, avec données détaillées et champs facultatifs |
 | Médias | `GetClassMedia(id)`, `GetPetMedia(id)` | `models.Media`, à lire avec `ImageURL()` pour l’affichage |
 
-Les races et classes sont chargées sous forme de collections détaillées mises en cache. Les détails et médias des mascottes sont chargés à la demande. Pour filtrer les mascottes sur la famille ou la capturabilité, il faut une source qui couvre ces champs sur toute la collection à filtrer. `GetPets()` suffit pour rechercher par nom ou paginer les références.
+Les races et classes sont chargées sous forme de collections détaillées mises en cache. L’index des mascottes écarte les entrées que Blizzard renvoie sans nom dans la langue demandée. Les détails et médias des mascottes sont chargés à la demande. Pour filtrer les mascottes sur la famille ou la capturabilité, il faut une source qui couvre ces champs sur toute la collection à filtrer. `GetPets()` suffit pour rechercher par nom ou paginer les références.
 
 Les appels du catalogue renvoient des copies indépendantes des données en cache. Les caches indexés ont une capacité maximale et évincent les entrées dans l’ordre d’insertion. Les méthodes `InvalidateRaces`, `InvalidateClasses`, `InvalidatePets`, `InvalidateMedia` et `InvalidateAll` permettent de les vider explicitement. `errors.Is(err, services.ErrResourceNotFound)` permet de distinguer un identifiant absent du catalogue d’un échec API.
 
@@ -75,11 +75,13 @@ Créer `storage.NewFavoriteStore("data/favorites.json")`, puis `services.NewFavo
 | Ajouter une ressource existante | `Add(type, id)` |
 | Supprimer un favori | `Remove(type, id)` |
 
-Un favori est identifié par le couple type et ID. Les valeurs de type acceptées sont `race`, `class` et `pet`. L’ajout récupère le nom depuis le catalogue. Le JSON enregistre le type, l’ID, le nom et la date d’ajout UTC. Ajouter un doublon ou supprimer une entrée absente réussit sans modifier le fichier.
+Un favori est identifié par le couple type et ID. Les valeurs de type acceptées sont `race`, `class` et `pet`. L’ajout vérifie l’existence de la ressource dans le catalogue. Le JSON enregistre le choix de l’utilisateur avec le type, l’ID et la date d’ajout UTC. Ajouter un doublon ou supprimer une entrée absente réussit sans modifier un fichier déjà au format actuel.
 
 Le fichier est créé au premier ajout. S’il manque, la liste est vide. En cas de JSON corrompu, le stockage renvoie une erreur et conserve le fichier. Les écritures passent par un fichier temporaire avant son remplacement. La taille maximale du fichier est de 4 Mio. Les favoris sont partagés entre les navigateurs qui utilisent le même serveur. Le service peut lister ou supprimer des favoris quand Battle.net est indisponible.
 
-Le TTL en mémoire règle la fraîcheur des données servies. La purge physique du cache et l’actualisation des noms Blizzard persistés dans les favoris restent à définir avant la livraison.
+Au démarrage, le service migre les anciens fichiers valides et retire le champ `name` en préservant les références et les dates. À l’affichage, il charge les noms depuis le catalogue une fois par catégorie. Si Blizzard est indisponible ou que la ressource disparaît, le favori reste présent avec un `Name` vide. Afficher alors le type et l’ID, par exemple « Race #1 ». La vérification de présence et la suppression sont des opérations locales.
+
+Les valeurs du cache sont libérées au bout de 30 minutes même sans nouvelle lecture. Une lecture qui déclenche un rechargement efface également la valeur expirée, y compris si l’API échoue. Le disque ne conserve pas de copie des noms ou des médias. La clause 18 fixe la durée maximale de conservation des données issues de l’API. [Conditions API Blizzard](https://www.blizzard.com/fr-fr/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/conditions-d-utilisation-de-l-api-de-developpement-blizzard)
 
 ## Routes locales et raccordement avec Mathias
 
@@ -93,7 +95,9 @@ Les routes ci-dessous sont définies sur `main`. Les handlers de cette branche d
 | Favoris | `/favorites`, `POST /favorites/add`, `POST /favorites/remove` |
 | Ressources statiques | `/static/` |
 
-Le branchement doit alimenter recherche et filtres avec les collections, adapter les types de présentation et relier les formulaires aux opérations du service favoris. Utiliser le port issu de `cfg.Port` au démarrage du serveur. Traiter séparément un identifiant invalide, une ressource absente et une panne en amont. Vérifier ensuite les pages de détail, la pagination, les erreurs, les formulaires et la persistance depuis deux navigateurs.
+Pour intégrer le back-end, partir de la branche qui contient le serveur de Mathias. À la fusion de `Dev_Backend`, réunir dans `main.go` l’initialisation des services et le démarrage du serveur avec `cfg.Port`. Brancher le catalogue dans les handlers de liste, de détail et de recherche. Adapter le type `services.Race` des filtres de `main` aux données `models.Race` du catalogue. Raccorder `/favorites` à `List` et les deux formulaires POST à `Add` et `Remove`. Traiter séparément un identifiant invalide, une ressource absente et une panne en amont.
+
+Pour la recette commune, vérifier l’accueil, les trois collections et leurs détails, la recherche avec les filtres et la pagination, les médias indisponibles, les erreurs et les favoris depuis deux navigateurs. Vérifier qu’un favori reste présent après le redémarrage du serveur et que sa suppression est visible dans les deux navigateurs.
 
 ## Tests et dépannage
 
@@ -106,6 +110,8 @@ Le branchement doit alimenter recherche et filtres avec les collections, adapter
 | Tests ciblés sur le `401` | `go test ./battlenet -race -run Unauthorized -count=1` |
 
 Conserver `DATADEX_INTEGRATION_TEST=0` pour les vérifications locales. Le mode court ignore le test de délai OAuth et ne remplace pas ce réglage pour tous les tests distants. La suite locale vérifie notamment le premier refus suivi d’un succès, le double refus, les erreurs au renouvellement, les refus simultanés, la persistance et les erreurs de l’API simulée.
+
+Le 10 décembre 2026, la suite distante a validé OAuth, les index et les détails des 31 races et des 13 classes, ainsi qu’un index filtré de 2 190 mascottes. Les vérifications typées ont aussi récupéré les détails et médias de cinq mascottes et les médias de trois classes.
 
 Pour lancer volontairement les tests d’intégration auprès de Blizzard avec un `.env` privé et valide :
 

@@ -263,6 +263,10 @@ func TestFavoriteServiceDuplicate(t *testing.T) {
 		t.Error("un doublon ne doit pas modifier le fichier")
 	}
 
+	assertExtendedRequestCount(
+		t, state, "/data/wow/playable-race/index", 1,
+	)
+
 	result, err := service.List()
 
 	if err != nil {
@@ -273,9 +277,6 @@ func TestFavoriteServiceDuplicate(t *testing.T) {
 		t.Error("un seul favori devait être enregistré")
 	}
 
-	assertExtendedRequestCount(
-		t, state, "/data/wow/playable-race/index", 1,
-	)
 }
 
 func TestFavoriteServiceRemove(t *testing.T) {
@@ -488,7 +489,7 @@ func TestFavoriteServiceOfflineOperations(t *testing.T) {
 
 	result, err := service.List()
 
-	if err != nil || len(result) != 1 {
+	if err != nil || len(result) != 1 || result[0].Name != "" {
 		t.Error("la consultation locale doit rester disponible")
 	}
 
@@ -509,7 +510,7 @@ func TestFavoriteServiceOfflineOperations(t *testing.T) {
 	}
 
 	assertExtendedRequestCount(
-		t, state, "/data/wow/playable-race/index", 1,
+		t, state, "/data/wow/playable-race/index", 2,
 	)
 }
 

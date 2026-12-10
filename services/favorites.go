@@ -28,6 +28,11 @@ func NewFavoriteService(catalog *CatalogService, store *storage.FavoriteStore) (
 		)
 	}
 
+	// Le premier accès retire aussi les noms de l'ancien format.
+	if _, err := store.List(); err != nil {
+		return nil, fmt.Errorf("impossible d'initialiser les favoris : %w", err)
+	}
+
 	var service *FavoriteService = &FavoriteService{
 		catalog: catalog,
 		store:   store,
@@ -38,7 +43,12 @@ func NewFavoriteService(catalog *CatalogService, store *storage.FavoriteStore) (
 
 // List retourne tous les favoris enregistrés.
 func (service *FavoriteService) List() ([]models.Favorite, error) {
-	return service.store.List()
+	favorites, err := service.store.List()
+	if err != nil {
+		return nil, err
+	}
+	service.fillNames(favorites)
+	return favorites, nil
 }
 
 // Contains vérifie si une ressource est enregistrée.
@@ -129,13 +139,7 @@ func (service *FavoriteService) Add(resourceType string, id int) error {
 		return nil
 	}
 
-	var name string
-
-	name, err = service.getResourceName(
-		resourceType,
-		id,
-	)
-
+	_, err = service.getResourceName(resourceType, id)
 	if err != nil {
 		return fmt.Errorf(
 			"impossible de récupérer la ressource %s/%d : %w",
@@ -148,7 +152,6 @@ func (service *FavoriteService) Add(resourceType string, id int) error {
 	var favorite models.Favorite = models.Favorite{
 		Type:    resourceType,
 		ID:      id,
-		Name:    name,
 		AddedAt: time.Now().UTC(),
 	}
 
@@ -193,7 +196,7 @@ func (service *FavoriteService) ListByType(resourceType string) ([]models.Favori
 	var favorites []models.Favorite
 	var err error
 
-	favorites, err = service.List()
+	favorites, err = service.store.List()
 
 	if err != nil {
 		return nil, err
@@ -210,5 +213,48 @@ func (service *FavoriteService) ListByType(resourceType string) ([]models.Favori
 		}
 	}
 
+	service.fillNames(result)
 	return result, nil
+}
+
+// fillNames résout les noms depuis le catalogue une fois par catégorie.
+// Une panne du catalogue laisse les références utilisables sans le nom.
+func (service *FavoriteService) fillNames(favorites []models.Favorite) {
+	namesByType := make(map[string]map[int]string)
+	for i, favorite := range favorites {
+		names, loaded := namesByType[favorite.Type]
+		if !loaded {
+			names = service.resourceNames(favorite.Type)
+			namesByType[favorite.Type] = names
+		}
+		favorites[i].Name = names[favorite.ID]
+	}
+}
+
+func (service *FavoriteService) resourceNames(resourceType string) map[int]string {
+	names := make(map[int]string)
+	switch resourceType {
+	case models.FavoriteTypeRace:
+		races, err := service.catalog.GetRaces()
+		if err == nil {
+			for _, race := range races {
+				names[race.ID] = race.Name
+			}
+		}
+	case models.FavoriteTypeClass:
+		classes, err := service.catalog.GetClasses()
+		if err == nil {
+			for _, class := range classes {
+				names[class.ID] = class.Name
+			}
+		}
+	case models.FavoriteTypePet:
+		pets, err := service.catalog.GetPets()
+		if err == nil {
+			for _, pet := range pets {
+				names[pet.ID] = pet.Name
+			}
+		}
+	}
+	return names
 }

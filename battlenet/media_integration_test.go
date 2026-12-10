@@ -1,7 +1,6 @@
 package battlenet
 
 import (
-	"DataDex/models"
 	"encoding/json"
 	"fmt"
 	"testing"
@@ -37,26 +36,10 @@ func TestBattleNetMediaIntegration(t *testing.T) {
 	}
 
 	// Récupération des identifiants réels des mascottes.
-	rawIndex := fetchDiscoveryJSON(
-		t,
-		client,
-		"/data/wow/pet/index",
-	)
-
-	var index struct {
-		Pets []models.ResourceReference `json:"pets"`
-	}
-
-	err := json.Unmarshal(rawIndex, &index)
-
+	index, err := client.GetPetIndex()
 	if err != nil {
-		t.Fatalf(
-			"impossible de décoder l'index des mascottes : %v",
-			err,
-		)
+		t.Fatal(err)
 	}
-
-	validateDiscoveryReferences(t, index.Pets)
 
 	sampleCount := min(3, len(index.Pets))
 
