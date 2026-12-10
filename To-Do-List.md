@@ -1,49 +1,41 @@
 # DataDex - To-do list
 
-## Point d'avancement
-- Socle du dépôt intégré : module Go, squelette du projet, routes HTTP, templates, CSS et système de rendu.
-- Point testé : le routeur couvre les routes publiques, les détails, les favoris POST, les fichiers statiques et les erreurs ; le moteur de templates est également testé.
-- Réalisations principales : interface statique multipage, routes locales, recherche dans les races/classes/familiers de démonstration et filtres cumulables pour les races.
-- Points restant à démarrer : configuration utilisable, OAuth, API Battle.net, données dynamiques, pagination et favoris persistants.
-- Limite actuelle : recherche et filtres utilisent un catalogue local de démonstration ; ils ne sont pas encore reliés aux données Battle.net.
-- Note : `go test ./...` échoue actuellement sur plusieurs dossiers dont les fichiers Go sont encore vides.
-
 ## 00 — Préparation
 - [x] [Commun] Extraire et intégrer l'architecture ZIP
 - [x] [Commun] Retirer les extensions .todo
-- [ ] [Commun] Initialiser les déclarations de packages Go
+- [x] [Commun] Initialiser les déclarations de packages Go
 - [x] [Commun] Vérifier Go et les dépendances
 - [x] [Commun] Configurer le dépôt Git et les accès
 - [x] [Commun] Vérifier le .gitignore
-- [ ] [Commun] Mettre à jour le README pour Battle.net
-- [ ] [Commun] Confirmer l'autorisation de travailler à deux
+- [x] [Commun] Mettre à jour le README pour Battle.net
+- [x] [Commun] Confirmer l'autorisation de travailler à deux
 
 ## 01 — Conception et exploration
 - [ ] [Gautier] Créer le client développeur Battle.net
 - [ ] [Gautier] Tester OAuth dans Postman
-- [ ] [Gautier] Tester les index et détails des races
+- [x] [Gautier] Tester les index et détails des races
 - [ ] [Gautier] Tester les index et détails des classes
 - [ ] [Gautier] Tester les index et détails des familiers
-- [ ] [Gautier] Identifier les propriétés JSON réellement disponibles
+- [x] [Gautier] Identifier les propriétés JSON réellement disponibles
 - [x] [Mathias] Concevoir les maquettes des pages
 - [x] [Mathias] Définir les routes locales
-- [ ] [Commun] Valider les structures et contrats de fonctions communs
+- [x] [Commun] Valider les structures et contrats de fonctions communs
 
 ## 02 — Configuration et OAuth
-- [ ] [Gautier] Déclarer la structure Config
-- [ ] [Gautier] Créer LoadConfig
-- [ ] [Gautier] Charger les variables d'environnement
-- [ ] [Gautier] Contrôler les paramètres obligatoires
-- [ ] [Gautier] Déclarer TokenResponse
-- [ ] [Gautier] Développer RequestAccessToken
-- [ ] [Gautier] Décoder la réponse OAuth
-- [ ] [Gautier] Calculer l'expiration du token
-- [ ] [Gautier] Développer TokenManager
+- [x] [Gautier] Déclarer la structure Config
+- [x] [Gautier] Créer LoadConfig
+- [x] [Gautier] Charger les variables d'environnement
+- [x] [Gautier] Contrôler les paramètres obligatoires
+- [x] [Gautier] Déclarer TokenResponse
+- [x] [Gautier] Développer RequestAccessToken
+- [x] [Gautier] Décoder la réponse OAuth
+- [x] [Gautier] Calculer l'expiration du token
+- [x] [Gautier] Développer TokenManager
 - [ ] [Gautier] Développer IsTokenValid
-- [ ] [Gautier] Développer GetAccessToken
-- [ ] [Gautier] Implémenter le renouvellement automatique
-- [ ] [Gautier] Protéger les accès concurrents au token
-- [ ] [Gautier] Tester l'authentification
+- [x] [Gautier] Développer GetAccessToken
+- [x] [Gautier] Implémenter le renouvellement automatique
+- [x] [Gautier] Protéger les accès concurrents au token
+- [x] [Gautier] Tester l'authentification
 
 ## 03 — Serveur HTTP et templates
 - [x] [Mathias] Initialiser le serveur HTTP
@@ -58,32 +50,32 @@
 - [x] [Mathias] Tester les routes
 
 ## 04 — Client API
-- [ ] [Gautier] Configurer le client HTTP et son timeout
-- [ ] [Gautier] Créer ApiRequest
-- [ ] [Gautier] Construire les URL API
-- [ ] [Gautier] Ajouter namespace et locale
-- [ ] [Gautier] Ajouter le header Bearer
-- [ ] [Gautier] Contrôler les statuts HTTP
-- [ ] [Gautier] Gérer les erreurs réseau
+- [x] [Gautier] Configurer le client HTTP et son timeout
+- [x] [Gautier] Créer ApiRequest
+- [x] [Gautier] Construire les URL API
+- [x] [Gautier] Ajouter namespace et locale
+- [x] [Gautier] Ajouter le header Bearer
+- [x] [Gautier] Contrôler les statuts HTTP
+- [x] [Gautier] Gérer les erreurs réseau
 - [ ] [Gautier] Gérer les réponses 401 avec un seul nouvel essai
 - [ ] [Gautier] Gérer les erreurs 429 et 5xx
-- [ ] [Gautier] Tester le client API
+- [x] [Gautier] Tester le client API
 
 ## 05 — Collections
-- [ ] [Gautier] Déclarer ResourceReference
-- [ ] [Gautier] Déclarer Race et RaceIndex
-- [ ] [Gautier] Récupérer l'index des races
-- [ ] [Gautier] Récupérer les détails des races
-- [ ] [Gautier] Construire la collection complète des races
+- [x] [Gautier] Déclarer ResourceReference
+- [x] [Gautier] Déclarer Race et RaceIndex
+- [x] [Gautier] Récupérer l'index des races
+- [x] [Gautier] Récupérer les détails des races
+- [x] [Gautier] Construire la collection complète des races
 - [x] [Mathias] Afficher la collection des races
-- [x] [Mathias] Afficher les détails d'une race
-- [ ] [Commun] Valider la première intégration API et HTML
+- [x] [Mathias] Afficher les détails d'une race depuis les données Battle.net
+- [x] [Commun] Valider la première intégration API et HTML
 - [ ] [Gautier] Déclarer Class et ClassIndex
 - [ ] [Gautier] Récupérer les classes et leurs détails
-- [x] [Mathias] Afficher les classes et leurs détails
+- [ ] [Mathias] Afficher les classes et leurs détails depuis les données Battle.net
 - [ ] [Gautier] Déclarer Pet et PetIndex
 - [ ] [Gautier] Récupérer les familiers et leurs détails nécessaires
-- [x] [Mathias] Afficher les familiers et leurs détails
+- [ ] [Mathias] Afficher les familiers et leurs détails depuis les données Battle.net
 
 ## 06 — Recherche et filtres
 - [x] [Mathias] Créer la structure des paramètres de recherche
@@ -98,18 +90,19 @@
 - [x] [Mathias] Permettre la réinitialisation des filtres
 - [x] [Mathias] Gérer les résultats vides
 - [x] [Mathias] Tester les combinaisons recherche et filtres
-- [x] [Mathias] Étendre la recherche aux races, classes et familiers du catalogue de démonstration
+- [x] [Mathias] Brancher la recherche globale sur le catalogue Battle.net disponible (races)
+- [ ] [Mathias] Étendre la recherche globale aux classes et aux familiers lorsque leurs catalogues API seront disponibles
 
 ## 07 — Cache
-- [ ] [Gautier] Définir la structure du cache
-- [ ] [Gautier] Définir le TTL
-- [ ] [Gautier] Ajouter la lecture du cache
-- [ ] [Gautier] Ajouter l'écriture du cache
-- [ ] [Gautier] Gérer l'expiration des données
-- [ ] [Gautier] Protéger les accès concurrents
-- [ ] [Gautier] Intégrer le cache au service de collections
+- [x] [Gautier] Définir la structure du cache
+- [x] [Gautier] Définir le TTL
+- [x] [Gautier] Ajouter la lecture du cache
+- [x] [Gautier] Ajouter l'écriture du cache
+- [x] [Gautier] Gérer l'expiration des données
+- [x] [Gautier] Protéger les accès concurrents
+- [x] [Gautier] Intégrer le cache au service de collections
 - [ ] [Gautier] Vérifier les contraintes de conservation Blizzard
-- [ ] [Gautier] Tester le cache
+- [x] [Gautier] Tester le cache
 
 ## 08 — Pagination
 - [ ] [Mathias] Déclarer la structure Pagination
@@ -135,8 +128,8 @@
 - [ ] [Gautier] Protéger les opérations de lecture et écriture
 - [ ] [Gautier] Tester la persistance après redémarrage
 - [x] [Mathias] Créer les routes POST des favoris
-- [x] [Mathias] Créer les handlers d'ajout et de suppression
-- [ ] [Mathias] Ajouter les boutons de favoris
+- [ ] [Mathias] Développer les handlers fonctionnels d'ajout et de suppression
+- [ ] [Mathias] Connecter les boutons de favoris aux ressources
 - [x] [Mathias] Créer la page de gestion des favoris
 - [ ] [Mathias] Afficher les messages de confirmation
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
@@ -158,9 +151,9 @@
 - [x] [Mathias] Vérifier la navigation et la lisibilité
 
 ## 11 — Tests et livraison
-- [ ] [Gautier] Tester OAuth et son renouvellement automatique
-- [ ] [Gautier] Tester les interruptions de l'API
-- [ ] [Gautier] Tester les erreurs JSON et HTTP
+- [x] [Gautier] Tester OAuth et son renouvellement automatique
+- [x] [Gautier] Tester les interruptions de l'API
+- [x] [Gautier] Tester les erreurs JSON et HTTP
 - [ ] [Gautier] Tester le stockage concurrent
 - [x] [Mathias] Tester toutes les routes
 - [x] [Mathias] Tester la recherche

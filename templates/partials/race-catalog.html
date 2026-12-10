@@ -36,6 +36,14 @@
           <option value="no" {{if eq .Allied "no"}}selected{{end}}>Non alliées</option>
         </select>
       </div>
+      <div>
+        <label for="per_page">Résultats par page</label>
+        <select id="per_page" name="per_page">
+          {{range .PageSizes}}
+            <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+          {{end}}
+        </select>
+      </div>
     </div>
     <div class="filter-actions">
       <button class="button" type="submit">Rechercher et filtrer</button>
@@ -52,16 +60,31 @@
             <p class="eyebrow">{{.Faction}}{{if .IsAllied}} · Race alliée{{end}}</p>
             <h2>{{.Name}}</h2>
             <p>Classes : {{range $index, $class := .PlayableClasses}}{{if $index}}, {{end}}{{$class}}{{end}}</p>
-            <a href="/races/detail/{{.ID}}">Voir les détails</a>
+            <a class="button button-secondary" href="/races/detail/{{.ID}}">Voir les détails</a>
           </article>
         {{end}}
       </div>
     {{else}}
       <div class="empty-state">
         <h2>Aucun résultat</h2>
-        <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+        <p>Essaie de modifier tes filtres ou de réinitialiser ta recherche.</p>
         <a class="button button-secondary" href="{{.Action}}">Effacer les critères</a>
       </div>
+    {{end}}
+    {{if gt .TotalPages 1}}
+      <nav class="pagination" aria-label="Pagination des races">
+        {{if .PreviousURL}}
+          <a class="button button-secondary" href="{{.PreviousURL}}" rel="prev">Précédente</a>
+        {{end}}
+        <div class="pagination-pages">
+          {{range .Pages}}
+            <a href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{.Number}}</a>
+          {{end}}
+        </div>
+        {{if .NextURL}}
+          <a class="button button-secondary" href="{{.NextURL}}" rel="next">Suivante</a>
+        {{end}}
+      </nav>
     {{end}}
   </section>
 {{end}}

@@ -14,17 +14,17 @@
             <p class="eyebrow">{{.Collection}}</p>
             <h2>{{.Name}}</h2>
             <p>{{.Description}}</p>
-            <a href="{{.URL}}">Voir les détails</a>
+            <a class="button button-secondary" href="{{.URL}}">Voir les détails</a>
           </article>
         {{end}}
       </div>
     {{else}}
       <div class="empty-state">
         <h2>Aucun résultat</h2>
-        <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+        <p>Essaie une autre recherche ou efface ta requête.</p>
         <a class="button button-secondary" href="/search">Effacer la recherche</a>
       </div>
     {{end}}
   </section>
-  <p class="catalog-link">Besoin de filtres détaillés pour les races ? <a href="/races">Ouvrir le catalogue des races</a>.</p>
+  <p class="catalog-link">Besoin de filtres détaillés pour les races ? <a class="button button-secondary" href="/races">Ouvrir le catalogue des races</a>.</p>
 {{end}}
