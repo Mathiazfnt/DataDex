@@ -1,22 +1,17 @@
-# Secrets locaux
+# Configuration confidentielle
 .env
 .env.*
 !.env.example
 
-# Données générées
+# Données générées par l'application
 /data/favorites.json
-/data/*.tmp
+/data/.favorites-*.tmp
 
-# Binaires et fichiers de test
+# Résultats des tests
+coverage.out
+coverage.html
+battlenet_discovery_results.txt
+
+# Exécutables Go
 *.exe
 *.test
-*.out
-/coverage.*
-/bin/
-/DataDex
-
-# Éditeurs et système
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
