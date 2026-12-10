@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} — DataDex</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/components.css">
+</head>
+<body>
+  {{template "header.html" .}}
+  <main class="container">
+    <div class="page-heading"><p class="eyebrow">Catalogue</p><h1>Collections</h1></div>
+    <div class="collection-grid">
+      <article class="collection-card"><h2>Races</h2><p>Les peuples disponibles dans Azeroth.</p><a href="/races">Consulter les races</a></article>
+      <article class="collection-card"><h2>Classes</h2><p>Les classes et specialisations du jeu.</p><a href="/classes">Consulter les classes</a></article>
+      <article class="collection-card"><h2>Familiers</h2><p>Les creatures et compagnons repertories.</p><a href="/pets">Consulter les familiers</a></article>
+    </div>
+  </main>
+  {{template "footer.html" .}}
+</body>
+</html>

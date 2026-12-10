@@ -42,16 +42,16 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Tester l'authentification
 
 ## 03 — Serveur HTTP et templates
-- [ ] [Mathias] Initialiser le serveur HTTP
-- [ ] [Mathias] Configurer les routes
-- [ ] [Mathias] Créer le système de rendu HTML
-- [ ] [Mathias] Créer le header commun
-- [ ] [Mathias] Créer le footer commun
-- [ ] [Mathias] Créer la page d'accueil
-- [ ] [Mathias] Créer la page des collections
-- [ ] [Mathias] Servir les ressources statiques
-- [ ] [Mathias] Créer les premières pages d'erreur
-- [ ] [Mathias] Tester les routes
+- [x] [Mathias] Initialiser le serveur HTTP
+- [x] [Mathias] Configurer les routes
+- [x] [Mathias] Créer le système de rendu HTML
+- [x] [Mathias] Créer le header commun
+- [x] [Mathias] Créer le footer commun
+- [x] [Mathias] Créer la page d'accueil
+- [x] [Mathias] Créer la page des collections
+- [x] [Mathias] Servir les ressources statiques
+- [x] [Mathias] Créer les premières pages d'erreur
+- [x] [Mathias] Tester les routes
 
 ## 04 — Client API
 - [x] [Gautier] Configurer le client HTTP et son timeout
@@ -82,19 +82,19 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [ ] [Mathias] Afficher les familiers et leurs détails
 
 ## 06 — Recherche et filtres
-- [ ] [Mathias] Créer la structure des paramètres de recherche
-- [ ] [Mathias] Développer NormalizeSearch
-- [ ] [Mathias] Développer SearchRaces
-- [ ] [Mathias] Rechercher sur deux propriétés
-- [ ] [Mathias] Créer la page de résultats
-- [ ] [Mathias] Définir trois propriétés filtrables pertinentes
-- [ ] [Mathias] Développer FilterRaces
-- [ ] [Mathias] Générer les options de filtrage
-- [ ] [Mathias] Implémenter les filtres cumulables
-- [ ] [Mathias] Permettre la réinitialisation des filtres
-- [ ] [Mathias] Gérer les résultats vides
-- [ ] [Mathias] Tester les combinaisons recherche et filtres
-- [ ] [Mathias] Étendre les traitements aux autres collections selon le périmètre validé
+- [x] [Mathias] Créer la structure des paramètres de recherche
+- [x] [Mathias] Développer NormalizeSearch
+- [x] [Mathias] Développer SearchRaces
+- [x] [Mathias] Rechercher sur deux propriétés
+- [x] [Mathias] Créer la page de résultats
+- [x] [Mathias] Définir trois propriétés filtrables pertinentes
+- [x] [Mathias] Développer FilterRaces
+- [x] [Mathias] Générer les options de filtrage
+- [x] [Mathias] Implémenter les filtres cumulables
+- [x] [Mathias] Permettre la réinitialisation des filtres
+- [x] [Mathias] Gérer les résultats vides
+- [x] [Mathias] Tester les combinaisons recherche et filtres
+- [x] [Mathias] Étendre la recherche aux races, classes et familiers du catalogue de démonstration
 
 ## 07 — Cache
 - [x] [Gautier] Définir la structure du cache
@@ -133,7 +133,7 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [ ] [Mathias] Créer les routes POST des favoris
 - [ ] [Mathias] Créer les handlers d'ajout et de suppression
 - [ ] [Mathias] Ajouter les boutons de favoris
-- [ ] [Mathias] Créer la page de gestion des favoris
+- [x] [Mathias] Créer la page de gestion des favoris
 - [ ] [Mathias] Afficher les messages de confirmation
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
 
@@ -145,13 +145,13 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Contrôler les accès concurrents
 - [x] [Gautier] Vérifier les erreurs et les logs
 - [ ] [Commun] Sécuriser les formulaires POST
-- [ ] [Mathias] Définir la palette graphique
-- [ ] [Mathias] Créer les composants CSS
+- [x] [Mathias] Définir la palette graphique
+- [x] [Mathias] Créer les composants CSS
 - [ ] [Mathias] Intégrer les médias
-- [ ] [Mathias] Harmoniser les cartes des collections
-- [ ] [Mathias] Finaliser le responsive
-- [ ] [Mathias] Finaliser les pages d'erreur
-- [ ] [Mathias] Vérifier la navigation et la lisibilité
+- [x] [Mathias] Harmoniser les cartes des collections
+- [x] [Mathias] Finaliser le responsive
+- [x] [Mathias] Finaliser les pages d'erreur
+- [x] [Mathias] Vérifier la navigation et la lisibilité
 
 ## 11 — Tests et livraison
 - [x] [Gautier] Tester OAuth et son renouvellement automatique
