@@ -1,14 +1,17 @@
 @import url("/static/css/components.css");
 
 :root {
-  --bg: #11151d;
-  --surface: #1a202b;
-  --surface-light: #222c3a;
-  --gold: #c9a55c;
-  --gold-light: #e1c47a;
-  --text: #f2f0e9;
-  --muted: #b5bbc5;
-  --border: #384250;
+  --bg: #0b1020;
+  --surface: #151e32;
+  --surface-light: #202c45;
+  --surface-deep: #10182a;
+  --gold: #d39124;
+  --gold-light: #f0d344;
+  --text: #f4f1e8;
+  --muted: #b8c0d0;
+  --border: #3a4762;
+  --font-body: "Segoe UI", "Trebuchet MS", sans-serif;
+  --font-display: "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
 * { box-sizing: border-box; }
@@ -18,13 +21,26 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse at 50% -18%, #1b2b47 0, transparent 56%),
+    var(--bg);
   color: var(--text);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.6;
 }
 
-a { color: inherit; }
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
 
 .container {
   width: min(1080px, calc(100% - 40px));
@@ -34,8 +50,9 @@ a { color: inherit; }
 }
 
 .site-header {
-  border-bottom: 1px solid var(--border);
-  background: #151a23;
+  border-bottom: 1px solid #48516a;
+  background: linear-gradient(105deg, #0d1425, #17243b 52%, #0d1425);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 24%);
 }
 
 .header-inner {
@@ -49,10 +66,25 @@ a { color: inherit; }
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+  color: var(--text);
   text-decoration: none;
-  font-size: 1.35rem;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.brand-logo {
+  display: block;
+  width: 64px;
+  height: 25px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgb(0 0 0 / 55%));
 }
 
 .brand span { color: var(--gold-light); }
@@ -65,12 +97,28 @@ a { color: inherit; }
 }
 
 .main-nav a {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 10px;
   color: var(--muted);
-  text-decoration: none;
   font-size: 0.95rem;
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
 
-.main-nav a:hover { color: var(--gold-light); }
+.main-nav a:hover {
+  border-color: rgb(211 145 36 / 45%);
+  background: rgb(211 145 36 / 10%);
+  color: var(--gold-light);
+}
+.main-nav a:focus-visible,
+.brand:focus-visible,
+.site-footer a:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--gold-light);
+  outline-offset: 4px;
+}
 
 .global-search {
   display: flex;
@@ -85,23 +133,27 @@ a { color: inherit; }
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 10px;
-  background: #11151d;
+  background: var(--surface-deep);
   color: var(--text);
   font: inherit;
 }
 
 .global-search button {
-  border: 1px solid var(--gold);
+  border: 1px solid var(--gold-light);
   border-radius: 6px;
   padding: 8px 12px;
-  background: var(--gold);
-  color: #17120a;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: #171323;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .global-search button:hover { background: var(--gold-light); }
+.global-search button:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+}
 
 .visually-hidden {
   position: absolute;
@@ -114,19 +166,25 @@ a { color: inherit; }
 }
 
 .site-footer {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #48516a;
   padding: 24px max(20px, calc((100% - 1080px) / 2));
   display: flex;
   justify-content: space-between;
+  background: #0d1424;
   color: var(--muted);
   font-size: 0.9rem;
 }
 
 .site-footer p { margin: 0; }
-.site-footer a { color: var(--gold-light); }
+.site-footer .button {
+  margin-top: 0;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+}
 
 @media (max-width: 650px) {
-  .header-inner { align-items: flex-start; flex-direction: column; padding: 18px 0; }
+  .header-inner { align-items: flex-start; flex-direction: column; padding: 14px 0; }
+  .brand-logo { width: 56px; height: 22px; }
   .main-nav { width: 100%; gap: 12px 18px; }
   .global-search { flex-basis: 100%; max-width: none; }
   .container { width: min(100% - 32px, 1080px); padding-top: 32px; }

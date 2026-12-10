@@ -1,0 +1,32 @@
+La première partie du back-end est terminée et testée. Le catalogue des races et le système de cache sont maintenant opérationnels.
+
+Tu peux intégrer les données réelles de Battle.net dans le front.
+
+Les fonctions à utiliser au démarrage du serveur, dans cet ordre, sont :
+
+- config.LoadConfig()
+- battlenet.NewClient(cfg)
+- services.NewCatalogService(client, cfg.CacheTTL)
+
+Il faut conserver une seule instance du client Battle.net et du CatalogService pendant toute l'exécution du serveur.
+
+Pour récupérer les races, utilise désormais catalogService.GetRaces(). Cette méthode retourne un []models.Race et une error.
+
+Le cache conserve les données pendant 30 minutes et gère automatiquement leur renouvellement. Chaque appel retourne une copie indépendante des données, donc tu peux effectuer tes tris, recherches, filtres et opérations de pagination sans modifier le cache.
+
+Tu peux maintenant développer :
+
+- La page d'accueil.
+- Le catalogue des races.
+- Les pages de détails des races.
+- La recherche sur plusieurs propriétés.
+- Les filtres cumulatifs : faction, race alliée, race sélectionnable et éventuellement classe disponible.
+- La pagination configurable.
+- La navigation.
+- La gestion des erreurs et le design.
+
+Pour les pages de détails, tu peux récupérer le catalogue via GetRaces() puis rechercher la race par son ID.
+
+Le serveur reste sur le port 6069. Il faudra également que tu configures ton propre fichier .env.
+
+Je continue de mon côté avec les classes, les mascottes, les médias et le stockage des favoris.

@@ -1,27 +1,25 @@
 # DataDex - To-do list
 
-Les cases de Gautier reflètent les fonctions disponibles sur `Dev_Backend` et leurs vérifications locales. Les essais auprès de Blizzard et le raccordement à `main` sont suivis séparément.
-
 ## 00 — Préparation
-- [ ] [Commun] Extraire et intégrer l'architecture ZIP
-- [ ] [Commun] Retirer les extensions .todo
+- [x] [Commun] Extraire et intégrer l'architecture ZIP
+- [x] [Commun] Retirer les extensions .todo
 - [x] [Commun] Initialiser les déclarations de packages Go
 - [x] [Commun] Vérifier Go et les dépendances
 - [ ] [Commun] Configurer le dépôt Git et les accès
 - [x] [Commun] Vérifier le .gitignore
 - [x] [Commun] Mettre à jour le README pour Battle.net
-- [ ] [Commun] Confirmer l'autorisation de travailler à deux
+- [x] [Commun] Confirmer l'autorisation de travailler à deux
 
 ## 01 — Conception et exploration
-- [x] [Gautier] Créer le client développeur Battle.net
-- [x] [Gautier] Valider OAuth auprès de Battle.net avec le client Go
+- [ ] [Gautier] Créer le client développeur Battle.net
+- [ ] [Gautier] Tester OAuth dans Postman
 - [x] [Gautier] Tester les index et détails des races
-- [x] [Gautier] Tester les index et détails des classes
-- [x] [Gautier] Tester les index et détails des familiers
-- [x] [Gautier] Valider les champs JSON sur des réponses Blizzard et traiter les mascottes sans nom
-- [ ] [Mathias] Concevoir les maquettes des pages
-- [ ] [Mathias] Définir les routes locales
-- [ ] [Commun] Valider les structures et contrats de fonctions communs
+- [ ] [Gautier] Tester les index et détails des classes
+- [ ] [Gautier] Tester les index et détails des familiers
+- [x] [Gautier] Identifier les propriétés JSON réellement disponibles
+- [x] [Mathias] Concevoir les maquettes des pages
+- [x] [Mathias] Définir les routes locales
+- [x] [Commun] Valider les structures et contrats de fonctions communs
 
 Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAuth a été vérifié avec la suite Go et le client développeur existant.
 
@@ -55,7 +53,7 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 
 ## 04 — Client API
 - [x] [Gautier] Configurer le client HTTP et son timeout
-- [x] [Gautier] Centraliser les requêtes API dans GetJSON
+- [x] [Gautier] Créer ApiRequest
 - [x] [Gautier] Construire les URL API
 - [x] [Gautier] Ajouter namespace et locale
 - [x] [Gautier] Ajouter le header Bearer
@@ -94,7 +92,8 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Mathias] Permettre la réinitialisation des filtres
 - [x] [Mathias] Gérer les résultats vides
 - [x] [Mathias] Tester les combinaisons recherche et filtres
-- [x] [Mathias] Étendre la recherche aux races, classes et familiers du catalogue de démonstration
+- [x] [Mathias] Brancher la recherche globale sur le catalogue Battle.net disponible (races)
+- [ ] [Mathias] Étendre la recherche globale aux classes et aux familiers lorsque leurs catalogues API seront disponibles
 
 ## 07 — Cache
 - [x] [Gautier] Définir la structure du cache
