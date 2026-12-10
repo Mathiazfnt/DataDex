@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"sync"
 	"time"
+	"weak"
 )
 
 type Cache[T any] struct {
 	value       T
 	ttl         time.Duration
 	expiresAt   time.Time
+	expiration  *time.Timer
 	initialized bool
 	mutex       sync.Mutex
 }
@@ -41,6 +43,7 @@ func (cache *Cache[T]) GetOrLoad(loader func() (T, error)) (T, error) {
 	if cache.initialized && now.Before(cache.expiresAt) {
 		return cache.value, nil
 	}
+	cache.clearLocked()
 
 	var value T
 	var err error
@@ -57,6 +60,13 @@ func (cache *Cache[T]) GetOrLoad(loader func() (T, error)) (T, error) {
 
 	cache.expiresAt = now.Add(cache.ttl)
 	cache.initialized = true
+	// Le minuteur ne doit pas garder en mémoire une entrée évincée.
+	entry := weak.Make(cache)
+	cache.expiration = time.AfterFunc(cache.ttl, func() {
+		if current := entry.Value(); current != nil {
+			current.purgeExpired()
+		}
+	})
 
 	return cache.value, nil
 }
@@ -64,7 +74,22 @@ func (cache *Cache[T]) GetOrLoad(loader func() (T, error)) (T, error) {
 func (cache *Cache[T]) Invalidate() {
 	cache.mutex.Lock()
 	defer cache.mutex.Unlock()
+	cache.clearLocked()
+}
 
+func (cache *Cache[T]) purgeExpired() {
+	cache.mutex.Lock()
+	defer cache.mutex.Unlock()
+	if cache.initialized && !time.Now().Before(cache.expiresAt) {
+		cache.clearLocked()
+	}
+}
+
+func (cache *Cache[T]) clearLocked() {
+	if cache.expiration != nil {
+		cache.expiration.Stop()
+		cache.expiration = nil
+	}
 	var zero T
 
 	cache.value = zero
