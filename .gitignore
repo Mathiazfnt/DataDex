@@ -1,7 +1,5 @@
 # Configuration confidentielle
 .env
-.env.*
-!.env.example
 
 # Données générées par l'application
 /data/favorites.json

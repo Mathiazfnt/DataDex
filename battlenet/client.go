@@ -93,28 +93,9 @@ func (client *Client) GetJSON(endpoint string, target any) error {
 		return fmt.Errorf("Impossible de construire l'URL Battle.net : %w", err)
 	}
 
-	var accessToken string
-	accessToken, err = client.tokenManager.GetAccessToken()
-
+	resp, err := client.getResponse(requestURL)
 	if err != nil {
-		return fmt.Errorf("Impossible de récupérer le token Battle.net : %w", err)
-	}
-
-	var req *http.Request
-	req, err = http.NewRequest(http.MethodGet, requestURL, nil)
-
-	if err != nil {
-		return fmt.Errorf("Impossible de créer la requête Battle.net : %w", err)
-	}
-
-	req.Header.Set("Authorization", "Bearer "+accessToken)
-	req.Header.Set("Accept", "application/json")
-
-	var resp *http.Response
-	resp, err = client.httpClient.Do(req)
-
-	if err != nil {
-		return fmt.Errorf("échec de la requête Battle.net : %w", err)
+		return err
 	}
 
 	defer resp.Body.Close()
@@ -143,4 +124,37 @@ func (client *Client) GetJSON(endpoint string, target any) error {
 	}
 
 	return nil
+}
+
+func (client *Client) getResponse(requestURL string) (*http.Response, error) {
+	for attempt := 0; ; attempt++ {
+		token, err := client.tokenManager.getAccessToken()
+		if err != nil {
+			if attempt > 0 {
+				return nil, fmt.Errorf("Échec du renouvellement OAuth après une réponse API 401 : %w", err)
+			}
+			return nil, fmt.Errorf("Impossible de récupérer le token Battle.net : %w", err)
+		}
+
+		req, err := http.NewRequest(http.MethodGet, requestURL, nil)
+		if err != nil {
+			return nil, fmt.Errorf("Impossible de créer la requête Battle.net : %w", err)
+		}
+		req.Header.Set("Authorization", "Bearer "+token.value)
+		req.Header.Set("Accept", "application/json")
+
+		resp, err := client.httpClient.Do(req)
+		if err != nil {
+			return nil, fmt.Errorf("échec de la requête Battle.net : %w", err)
+		}
+		if resp.StatusCode != http.StatusUnauthorized {
+			return resp, nil
+		}
+
+		client.tokenManager.rejectAccessToken(token)
+		if attempt == 1 {
+			return resp, nil
+		}
+		resp.Body.Close()
+	}
 }

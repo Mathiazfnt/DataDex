@@ -817,12 +817,16 @@ func TestGetClassInvalidResponses(t *testing.T) {
 				t.Error("une structure Class vide était attendue")
 			}
 
+			wantRequests := int32(1)
+			if test.statusCode == http.StatusUnauthorized {
+				wantRequests = 2
+			}
 			checkClassRequestCounts(
 				t,
 				tokenRequests,
 				apiRequests,
-				1,
-				1,
+				wantRequests,
+				wantRequests,
 			)
 		})
 	}

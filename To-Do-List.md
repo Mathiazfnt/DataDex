@@ -1,5 +1,7 @@
 # DataDex - To-do list
 
+Les cases de Gautier reflètent les fonctions disponibles sur `Dev_Backend` et leurs vérifications locales. Les essais auprès de Blizzard et le raccordement à `main` sont suivis séparément.
+
 ## 00 — Préparation
 - [ ] [Commun] Extraire et intégrer l'architecture ZIP
 - [ ] [Commun] Retirer les extensions .todo
@@ -7,7 +9,7 @@
 - [ ] [Commun] Vérifier Go et les dépendances
 - [ ] [Commun] Configurer le dépôt Git et les accès
 - [ ] [Commun] Vérifier le .gitignore
-- [ ] [Commun] Mettre à jour le README pour Battle.net
+- [x] [Commun] Mettre à jour le README pour Battle.net
 - [ ] [Commun] Confirmer l'autorisation de travailler à deux
 
 ## 01 — Conception et exploration
@@ -16,26 +18,28 @@
 - [ ] [Gautier] Tester les index et détails des races
 - [ ] [Gautier] Tester les index et détails des classes
 - [ ] [Gautier] Tester les index et détails des familiers
-- [ ] [Gautier] Identifier les propriétés JSON réellement disponibles
+- [ ] [Gautier] Confirmer les propriétés JSON disponibles avec des réponses Blizzard représentatives
 - [ ] [Mathias] Concevoir les maquettes des pages
 - [ ] [Mathias] Définir les routes locales
 - [ ] [Commun] Valider les structures et contrats de fonctions communs
 
+Les tests d’exploration sont présents. Les cases ci-dessus correspondent aux vérifications directes auprès de Blizzard ou dans Postman.
+
 ## 02 — Configuration et OAuth
-- [ ] [Gautier] Déclarer la structure Config
-- [ ] [Gautier] Créer LoadConfig
-- [ ] [Gautier] Charger les variables d'environnement
-- [ ] [Gautier] Contrôler les paramètres obligaGautierres
-- [ ] [Gautier] Déclarer TokenResponse
-- [ ] [Gautier] Développer RequestAccessToken
-- [ ] [Gautier] Décoder la réponse OAuth
-- [ ] [Gautier] Calculer l'expiration du token
-- [ ] [Gautier] Développer TokenManager
-- [ ] [Gautier] Développer IsTokenValid
-- [ ] [Gautier] Développer GetAccessToken
-- [ ] [Gautier] Implémenter le renouvellement automatique
-- [ ] [Gautier] Protéger les accès concurrents au token
-- [ ] [Gautier] Tester l'authentification
+- [x] [Gautier] Déclarer la structure Config
+- [x] [Gautier] Créer LoadConfig
+- [x] [Gautier] Charger les variables d'environnement
+- [x] [Gautier] Contrôler les paramètres obligatoires
+- [x] [Gautier] Déclarer TokenResponse
+- [x] [Gautier] Développer RequestAccessToken
+- [x] [Gautier] Décoder la réponse OAuth
+- [x] [Gautier] Calculer l'expiration du token
+- [x] [Gautier] Développer TokenManager
+- [x] [Gautier] Vérifier la validité du jeton avant sa réutilisation dans TokenManager
+- [x] [Gautier] Développer GetAccessToken
+- [x] [Gautier] Implémenter le renouvellement automatique
+- [x] [Gautier] Protéger les accès concurrents au token
+- [x] [Gautier] Tester l'authentification
 
 ## 03 — Serveur HTTP et templates
 - [ ] [Mathias] Initialiser le serveur HTTP
@@ -50,31 +54,31 @@
 - [ ] [Mathias] Tester les routes
 
 ## 04 — Client API
-- [ ] [Gautier] Configurer le client HTTP et son timeout
-- [ ] [Gautier] Créer ApiRequest
-- [ ] [Gautier] Construire les URL API
-- [ ] [Gautier] Ajouter namespace et locale
-- [ ] [Gautier] Ajouter le header Bearer
-- [ ] [Gautier] Contrôler les statuts HTTP
-- [ ] [Gautier] Gérer les erreurs réseau
-- [ ] [Gautier] Gérer les réponses 401 avec un seul nouvel essai
-- [ ] [Gautier] Gérer les erreurs 429 et 5xx
-- [ ] [Gautier] Tester le client API
+- [x] [Gautier] Configurer le client HTTP et son timeout
+- [x] [Gautier] Centraliser les requêtes API dans GetJSON
+- [x] [Gautier] Construire les URL API
+- [x] [Gautier] Ajouter namespace et locale
+- [x] [Gautier] Ajouter le header Bearer
+- [x] [Gautier] Contrôler les statuts HTTP
+- [x] [Gautier] Gérer les erreurs réseau
+- [x] [Gautier] Renouveler le jeton après un 401 API et effectuer un seul nouvel essai
+- [x] [Gautier] Remonter les erreurs 429 et 5xx à l'appelant
+- [x] [Gautier] Tester le client API
 
 ## 05 — Collections
-- [ ] [Gautier] Déclarer ResourceReference
-- [ ] [Gautier] Déclarer Race et RaceIndex
-- [ ] [Gautier] Récupérer l'index des races
-- [ ] [Gautier] Récupérer les détails des races
-- [ ] [Gautier] Construire la collection complète des races
+- [x] [Gautier] Déclarer ResourceReference
+- [x] [Gautier] Déclarer Race et RaceIndex
+- [x] [Gautier] Récupérer l'index des races
+- [x] [Gautier] Récupérer les détails des races
+- [x] [Gautier] Construire la collection complète des races
 - [ ] [Mathias] Afficher la collection des races
 - [ ] [Mathias] Afficher les détails d'une race
 - [ ] [Commun] Valider la première intégration API et HTML
-- [ ] [Gautier] Déclarer Class et ClassIndex
-- [ ] [Gautier] Récupérer les classes et leurs détails
+- [x] [Gautier] Déclarer Class et ClassIndex
+- [x] [Gautier] Récupérer les classes et leurs détails
 - [ ] [Mathias] Afficher les classes et leurs détails
-- [ ] [Gautier] Déclarer Pet et PetIndex
-- [ ] [Gautier] Récupérer les familiers et leurs détails nécessaires
+- [x] [Gautier] Déclarer Pet et PetIndex
+- [x] [Gautier] Récupérer les familiers et leurs détails nécessaires
 - [ ] [Mathias] Afficher les familiers et leurs détails
 
 ## 06 — Recherche et filtres
@@ -93,15 +97,15 @@
 - [ ] [Mathias] Étendre les traitements aux autres collections selon le périmètre validé
 
 ## 07 — Cache
-- [ ] [Gautier] Définir la structure du cache
-- [ ] [Gautier] Définir le TTL
-- [ ] [Gautier] Ajouter la lecture du cache
-- [ ] [Gautier] Ajouter l'écriture du cache
-- [ ] [Gautier] Gérer l'expiration des données
-- [ ] [Gautier] Protéger les accès concurrents
-- [ ] [Gautier] Intégrer le cache au service de collections
-- [ ] [Gautier] Vérifier les contraintes de conservation Blizzard
-- [ ] [Gautier] Tester le cache
+- [x] [Gautier] Définir la structure du cache
+- [x] [Gautier] Définir le TTL
+- [x] [Gautier] Ajouter la lecture du cache
+- [x] [Gautier] Ajouter l'écriture du cache
+- [x] [Gautier] Gérer l'expiration des données
+- [x] [Gautier] Protéger les accès concurrents
+- [x] [Gautier] Intégrer le cache au service de collections
+- [ ] [Gautier] Finaliser la purge des valeurs expirées et la conservation des données Blizzard persistées
+- [x] [Gautier] Tester le cache
 
 ## 08 — Pagination
 - [ ] [Mathias] Déclarer la structure Pagination
@@ -116,16 +120,16 @@
 - [ ] [Mathias] Tester les collections vides
 
 ## 09 — Favoris
-- [ ] [Gautier] Déclarer Favorite
-- [ ] [Gautier] Créer LoadFavorites
-- [ ] [Gautier] Créer SaveFavorites
-- [ ] [Gautier] Créer AddFavorite
-- [ ] [Gautier] Créer RemoveFavorite
-- [ ] [Gautier] Créer IsFavorite
-- [ ] [Gautier] Gérer les doublons
-- [ ] [Gautier] Gérer les fichiers absents et corrompus
-- [ ] [Gautier] Protéger les opérations de lecture et écriture
-- [ ] [Gautier] Tester la persistance après redémarrage
+- [x] [Gautier] Déclarer Favorite
+- [x] [Gautier] Lire les favoris depuis le fichier JSON avec List
+- [x] [Gautier] Enregistrer les favoris via un fichier temporaire puis remplacer le fichier principal
+- [x] [Gautier] Ajouter avec Add après validation de la ressource dans le catalogue
+- [x] [Gautier] Supprimer avec Remove
+- [x] [Gautier] Vérifier la présence avec Contains
+- [x] [Gautier] Gérer les doublons
+- [x] [Gautier] Gérer les fichiers absents et corrompus
+- [x] [Gautier] Protéger les opérations de lecture et écriture
+- [x] [Gautier] Tester la persistance après redémarrage
 - [ ] [Mathias] Créer les routes POST des favoris
 - [ ] [Mathias] Créer les handlers d'ajout et de suppression
 - [ ] [Mathias] Ajouter les boutons de favoris
@@ -134,12 +138,12 @@
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
 
 ## 10 — Médias, sécurité et design
-- [ ] [Gautier] Récupérer les médias des ressources retenues
-- [ ] [Gautier] Contrôler les URL externes
-- [ ] [Gautier] Vérifier l'absence de secrets dans Git
-- [ ] [Gautier] Sécuriser les entrées et les identifiants
-- [ ] [Gautier] Contrôler les accès concurrents
-- [ ] [Gautier] Vérifier les erreurs et les logs
+- [x] [Gautier] Récupérer les médias des ressources retenues
+- [x] [Gautier] Valider les URL de médias HTTPS sans identifiants intégrés
+- [x] [Gautier] Vérifier que le fichier .env est ignoré et absent de l'historique Git local
+- [x] [Gautier] Sécuriser les entrées et les identifiants
+- [x] [Gautier] Contrôler les accès concurrents
+- [x] [Gautier] Vérifier les erreurs et les logs
 - [ ] [Commun] Sécuriser les formulaires POST
 - [ ] [Mathias] Définir la palette graphique
 - [ ] [Mathias] Créer les composants CSS
@@ -150,20 +154,23 @@
 - [ ] [Mathias] Vérifier la navigation et la lisibilité
 
 ## 11 — Tests et livraison
-- [ ] [Gautier] Tester OAuth et son renouvellement automatique
-- [ ] [Gautier] Tester les interruptions de l'API
-- [ ] [Gautier] Tester les erreurs JSON et HTTP
-- [ ] [Gautier] Tester le stockage concurrent
+- [x] [Gautier] Tester OAuth et son renouvellement automatique
+- [x] [Gautier] Tester le succès après 401, le double refus, l’échec OAuth et les 401 concurrents
+- [x] [Gautier] Tester les interruptions de l'API
+- [x] [Gautier] Tester les erreurs JSON et HTTP
+- [x] [Gautier] Tester le stockage concurrent
 - [ ] [Mathias] Tester toutes les routes
 - [ ] [Mathias] Tester la recherche
 - [ ] [Mathias] Tester les trois filtres cumulables
 - [ ] [Mathias] Tester la pagination combinée aux filtres
 - [ ] [Mathias] Tester les favoris depuis l'interface
+- [x] [Gautier] Fournir un .env.example sans secret et documenter le contrat des services
+- [ ] [Commun] Raccorder le catalogue et les favoris aux handlers lors de l’intégration des branches
 - [ ] [Commun] Réaliser une revue croisée du code
 - [ ] [Commun] Documenter les routes
-- [ ] [Commun] Documenter les endpoints
-- [ ] [Commun] Documenter l'architecture
-- [ ] [Commun] Documenter l'installation et les variables d'environnement
+- [x] [Commun] Documenter les endpoints
+- [x] [Commun] Documenter l'architecture
+- [x] [Commun] Documenter l'installation et les variables d'environnement
 - [ ] [Commun] Répondre aux quatre questions de la FAQ
 - [ ] [Commun] Finaliser les mentions et la confidentialité
 - [ ] [Commun] Tester depuis un clone propre
@@ -171,7 +178,7 @@
 - [ ] [Commun] Préparer la présentation au formateur
 
 ## 12 — Extensions facultatives
-- [ ] [Commun] Confirmer que les exigences obligaGautierres sont terminées
+- [ ] [Commun] Confirmer que les exigences obligatoires sont terminées
 - [ ] [Gautier] Ajouter la collection des montures si pertinent
 - [ ] [Mathias] Ajouter le tri alphabétique
 - [ ] [Mathias] Ajouter des statistiques

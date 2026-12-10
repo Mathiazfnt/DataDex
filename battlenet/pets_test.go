@@ -400,8 +400,12 @@ func TestGetPetInvalidResponses(t *testing.T) {
 				t.Error("une mascotte vide était attendue")
 			}
 
+			wantRequests := int32(1)
+			if test.status == http.StatusUnauthorized {
+				wantRequests = 2
+			}
 			checkClassRequestCounts(
-				t, tokens, requests, 1, 1,
+				t, tokens, requests, wantRequests, wantRequests,
 			)
 		})
 	}
