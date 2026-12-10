@@ -278,8 +278,7 @@ func TestCacheInitialLoadFailure(t *testing.T) {
 	}
 }
 
-// TestCacheRefreshFailure vérifie qu'un renouvellement
-// échoué ne remplace pas les anciennes données.
+// TestCacheRefreshFailure vérifie la purge même si le rechargement échoue.
 func TestCacheRefreshFailure(t *testing.T) {
 	cache, err := NewCache[string](time.Minute)
 
@@ -297,9 +296,6 @@ func TestCacheRefreshFailure(t *testing.T) {
 
 	cache.expiresAt = time.Now().Add(-time.Minute)
 
-	previousValue := cache.value
-	previousExpiration := cache.expiresAt
-
 	expectedError := errors.New("API indisponible")
 
 	value, err := cache.GetOrLoad(func() (string, error) {
@@ -314,16 +310,8 @@ func TestCacheRefreshFailure(t *testing.T) {
 		t.Error("les données expirées ne doivent pas être retournées")
 	}
 
-	if cache.value != previousValue {
-		t.Error("les anciennes données ne doivent pas être écrasées")
-	}
-
-	if !cache.expiresAt.Equal(previousExpiration) {
-		t.Error("la date d'expiration ne doit pas être modifiée")
-	}
-
-	if !cache.initialized {
-		t.Error("l'état d'initialisation ne doit pas être modifié")
+	if cache.value != "" || !cache.expiresAt.IsZero() || cache.initialized {
+		t.Error("l'ancienne valeur expirée devait être libérée")
 	}
 
 	// Nouvelle tentative de renouvellement.
@@ -833,4 +821,26 @@ func TestCacheConcurrentInvalidation(t *testing.T) {
 	if !cache.expiresAt.After(time.Now()) {
 		t.Error("la date d'expiration est incorrecte")
 	}
+}
+
+func TestCachePurgesExpiredValueWithoutRead(t *testing.T) {
+	cache, err := NewCache[string](10 * time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(cache.Invalidate)
+	if _, err := cache.GetOrLoad(func() (string, error) { return "donnée", nil }); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		cache.mutex.Lock()
+		purged := !cache.initialized && cache.value == ""
+		cache.mutex.Unlock()
+		if purged {
+			return
+		}
+		time.Sleep(time.Millisecond)
+	}
+	t.Fatal("le cache devait libérer la valeur sans nouvelle lecture")
 }

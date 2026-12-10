@@ -805,7 +805,11 @@ func TestGetJSONHTTPStatusErrors(t *testing.T) {
 				t.Error("la destination ne devait pas être modifiée")
 			}
 
-			if oauthCount.Load() != 1 || apiCount.Load() != 1 {
+			wantRequests := int32(1)
+			if test.statusCode == http.StatusUnauthorized {
+				wantRequests = 2
+			}
+			if oauthCount.Load() != wantRequests || apiCount.Load() != wantRequests {
 				t.Error("nombre de requêtes incorrect")
 			}
 		})

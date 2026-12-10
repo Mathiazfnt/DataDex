@@ -1,7 +1,10 @@
 package main
 
 import (
-	"fmt"
+	"DataDex/battlenet"
+	"DataDex/config"
+	"DataDex/services"
+	"DataDex/storage"
 	"log"
 	"net/http"
 
@@ -25,13 +28,25 @@ func main() {
 		log.Fatal(err)
 	}
 
-	url := "http://localhost:6069"
-
-	fmt.Printf("\033]8;;%s\033\\http://localhost:6069\033]8;;\033\\\n", url)
-
-	renderer, err := handlers.NewRenderer("templates")
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("Erreur du catalogue : %v", err)
+	}
+
+	favoriteStore, err := storage.NewFavoriteStore(
+		"data/favorites.json",
+	)
+
+	if err != nil {
+		log.Fatalf("Erreur du stockage : %v", err)
+	}
+
+	favoriteService, err := services.NewFavoriteService(
+		catalogService,
+		favoriteStore,
+	)
+
+	if err != nil {
+		log.Fatalf("Erreur des favoris : %v", err)
 	}
 
 	staticHandler := http.StripPrefix("/static/", http.FileServer(http.Dir("static")))

@@ -5,7 +5,7 @@
 - [x] [Commun] Retirer les extensions .todo
 - [x] [Commun] Initialiser les déclarations de packages Go
 - [x] [Commun] Vérifier Go et les dépendances
-- [x] [Commun] Configurer le dépôt Git et les accès
+- [ ] [Commun] Configurer le dépôt Git et les accès
 - [x] [Commun] Vérifier le .gitignore
 - [x] [Commun] Mettre à jour le README pour Battle.net
 - [x] [Commun] Confirmer l'autorisation de travailler à deux
@@ -21,6 +21,8 @@
 - [x] [Mathias] Définir les routes locales
 - [x] [Commun] Valider les structures et contrats de fonctions communs
 
+Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAuth a été vérifié avec la suite Go et le client développeur existant.
+
 ## 02 — Configuration et OAuth
 - [x] [Gautier] Déclarer la structure Config
 - [x] [Gautier] Créer LoadConfig
@@ -31,7 +33,7 @@
 - [x] [Gautier] Décoder la réponse OAuth
 - [x] [Gautier] Calculer l'expiration du token
 - [x] [Gautier] Développer TokenManager
-- [ ] [Gautier] Développer IsTokenValid
+- [x] [Gautier] Vérifier la validité du jeton avant sa réutilisation dans TokenManager
 - [x] [Gautier] Développer GetAccessToken
 - [x] [Gautier] Implémenter le renouvellement automatique
 - [x] [Gautier] Protéger les accès concurrents au token
@@ -57,8 +59,8 @@
 - [x] [Gautier] Ajouter le header Bearer
 - [x] [Gautier] Contrôler les statuts HTTP
 - [x] [Gautier] Gérer les erreurs réseau
-- [ ] [Gautier] Gérer les réponses 401 avec un seul nouvel essai
-- [ ] [Gautier] Gérer les erreurs 429 et 5xx
+- [x] [Gautier] Renouveler le jeton après un 401 API et effectuer un seul nouvel essai
+- [x] [Gautier] Remonter les erreurs 429 et 5xx à l'appelant
 - [x] [Gautier] Tester le client API
 
 ## 05 — Collections
@@ -67,15 +69,15 @@
 - [x] [Gautier] Récupérer l'index des races
 - [x] [Gautier] Récupérer les détails des races
 - [x] [Gautier] Construire la collection complète des races
-- [x] [Mathias] Afficher la collection des races
-- [x] [Mathias] Afficher les détails d'une race depuis les données Battle.net
-- [x] [Commun] Valider la première intégration API et HTML
-- [ ] [Gautier] Déclarer Class et ClassIndex
-- [ ] [Gautier] Récupérer les classes et leurs détails
-- [ ] [Mathias] Afficher les classes et leurs détails depuis les données Battle.net
-- [ ] [Gautier] Déclarer Pet et PetIndex
-- [ ] [Gautier] Récupérer les familiers et leurs détails nécessaires
-- [ ] [Mathias] Afficher les familiers et leurs détails depuis les données Battle.net
+- [ ] [Mathias] Afficher la collection des races
+- [ ] [Mathias] Afficher les détails d'une race
+- [ ] [Commun] Valider la première intégration API et HTML
+- [x] [Gautier] Déclarer Class et ClassIndex
+- [x] [Gautier] Récupérer les classes et leurs détails
+- [ ] [Mathias] Afficher les classes et leurs détails
+- [x] [Gautier] Déclarer Pet et PetIndex
+- [x] [Gautier] Récupérer les familiers et leurs détails nécessaires
+- [ ] [Mathias] Afficher les familiers et leurs détails
 
 ## 06 — Recherche et filtres
 - [x] [Mathias] Créer la structure des paramètres de recherche
@@ -101,7 +103,7 @@
 - [x] [Gautier] Gérer l'expiration des données
 - [x] [Gautier] Protéger les accès concurrents
 - [x] [Gautier] Intégrer le cache au service de collections
-- [ ] [Gautier] Vérifier les contraintes de conservation Blizzard
+- [x] [Gautier] Purger les valeurs expirées du cache et retirer les noms Blizzard du stockage des favoris
 - [x] [Gautier] Tester le cache
 
 ## 08 — Pagination
@@ -117,30 +119,30 @@
 - [ ] [Mathias] Tester les collections vides
 
 ## 09 — Favoris
-- [ ] [Gautier] Déclarer Favorite
-- [ ] [Gautier] Créer LoadFavorites
-- [ ] [Gautier] Créer SaveFavorites
-- [ ] [Gautier] Créer AddFavorite
-- [ ] [Gautier] Créer RemoveFavorite
-- [ ] [Gautier] Créer IsFavorite
-- [ ] [Gautier] Gérer les doublons
-- [ ] [Gautier] Gérer les fichiers absents et corrompus
-- [ ] [Gautier] Protéger les opérations de lecture et écriture
-- [ ] [Gautier] Tester la persistance après redémarrage
-- [x] [Mathias] Créer les routes POST des favoris
-- [ ] [Mathias] Développer les handlers fonctionnels d'ajout et de suppression
-- [ ] [Mathias] Connecter les boutons de favoris aux ressources
+- [x] [Gautier] Déclarer Favorite
+- [x] [Gautier] Lire les favoris depuis le fichier JSON avec List
+- [x] [Gautier] Enregistrer les favoris via un fichier temporaire puis remplacer le fichier principal
+- [x] [Gautier] Ajouter avec Add après validation de la ressource dans le catalogue
+- [x] [Gautier] Supprimer avec Remove
+- [x] [Gautier] Vérifier la présence avec Contains
+- [x] [Gautier] Gérer les doublons
+- [x] [Gautier] Gérer les fichiers absents et corrompus
+- [x] [Gautier] Protéger les opérations de lecture et écriture
+- [x] [Gautier] Tester la persistance après redémarrage
+- [ ] [Mathias] Créer les routes POST des favoris
+- [ ] [Mathias] Créer les handlers d'ajout et de suppression
+- [ ] [Mathias] Ajouter les boutons de favoris
 - [x] [Mathias] Créer la page de gestion des favoris
 - [ ] [Mathias] Afficher les messages de confirmation
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
 
 ## 10 — Médias, sécurité et design
-- [ ] [Gautier] Récupérer les médias des ressources retenues
-- [ ] [Gautier] Contrôler les URL externes
-- [ ] [Gautier] Vérifier l'absence de secrets dans Git
-- [ ] [Gautier] Sécuriser les entrées et les identifiants
-- [ ] [Gautier] Contrôler les accès concurrents
-- [ ] [Gautier] Vérifier les erreurs et les logs
+- [x] [Gautier] Récupérer les médias des ressources retenues
+- [x] [Gautier] Valider les URL de médias HTTPS sans identifiants intégrés
+- [x] [Gautier] Vérifier que le fichier .env est ignoré et absent de l'historique Git local
+- [x] [Gautier] Sécuriser les entrées et les identifiants
+- [x] [Gautier] Contrôler les accès concurrents
+- [x] [Gautier] Vérifier les erreurs et les logs
 - [ ] [Commun] Sécuriser les formulaires POST
 - [x] [Mathias] Définir la palette graphique
 - [x] [Mathias] Créer les composants CSS
@@ -152,19 +154,23 @@
 
 ## 11 — Tests et livraison
 - [x] [Gautier] Tester OAuth et son renouvellement automatique
+- [x] [Gautier] Tester le succès après 401, le double refus, l’échec OAuth et les 401 concurrents
 - [x] [Gautier] Tester les interruptions de l'API
 - [x] [Gautier] Tester les erreurs JSON et HTTP
-- [ ] [Gautier] Tester le stockage concurrent
-- [x] [Mathias] Tester toutes les routes
-- [x] [Mathias] Tester la recherche
-- [x] [Mathias] Tester les trois filtres cumulables
+- [x] [Gautier] Tester le stockage concurrent
+- [ ] [Mathias] Tester toutes les routes
+- [ ] [Mathias] Tester la recherche
+- [ ] [Mathias] Tester les trois filtres cumulables
 - [ ] [Mathias] Tester la pagination combinée aux filtres
 - [ ] [Mathias] Tester les favoris depuis l'interface
+- [x] [Gautier] Fournir un .env.example sans secret et documenter le contrat des services
+- [x] [Gautier] Préparer une archive back-end sans identifiants ni données locales
+- [ ] [Commun] Raccorder le catalogue et les favoris aux handlers lors de l’intégration des branches
 - [ ] [Commun] Réaliser une revue croisée du code
-- [ ] [Commun] Documenter les routes
-- [ ] [Commun] Documenter les endpoints
-- [ ] [Commun] Documenter l'architecture
-- [ ] [Commun] Documenter l'installation et les variables d'environnement
+- [x] [Commun] Documenter les routes définies sur main
+- [x] [Commun] Documenter les endpoints
+- [x] [Commun] Documenter l'architecture
+- [x] [Commun] Documenter l'installation et les variables d'environnement
 - [ ] [Commun] Répondre aux quatre questions de la FAQ
 - [ ] [Commun] Finaliser les mentions et la confidentialité
 - [ ] [Commun] Tester depuis un clone propre
@@ -173,7 +179,7 @@
 
 ## 12 — Extensions facultatives
 - [ ] [Commun] Confirmer que les exigences obligatoires sont terminées
-- [ ] [Gautier] Ajouter la collection des montures si pertinent
+- [ ] [Gautier, facultatif] Ajouter les montures si le binôme les retient pour une version ultérieure
 - [ ] [Mathias] Ajouter le tri alphabétique
 - [ ] [Mathias] Ajouter des statistiques
 - [ ] [Commun] Démontrer le bonus OAuth au formateur

@@ -17,7 +17,13 @@ type TokenManager struct {
 	accessToken string
 	expiresAt   time.Time
 	refreshAt   time.Time
+	generation  uint64
 	mutex       sync.Mutex
+}
+
+type accessToken struct {
+	value      string
+	generation uint64
 }
 
 func RequestAccessToken(cfg config.Config) (models.TokenResponse, error) {
@@ -91,13 +97,18 @@ func NewTokenManager(cfg config.Config) *TokenManager {
 }
 
 func (manager *TokenManager) GetAccessToken() (string, error) {
+	token, err := manager.getAccessToken()
+	return token.value, err
+}
+
+func (manager *TokenManager) getAccessToken() (accessToken, error) {
 	manager.mutex.Lock()
 	defer manager.mutex.Unlock()
 
 	var now time.Time = time.Now()
 
 	if manager.accessToken != "" && now.Before(manager.refreshAt) {
-		return manager.accessToken, nil
+		return accessToken{value: manager.accessToken, generation: manager.generation}, nil
 	}
 
 	var token models.TokenResponse
@@ -105,19 +116,19 @@ func (manager *TokenManager) GetAccessToken() (string, error) {
 	token, err = RequestAccessToken(manager.cfg)
 
 	if err != nil {
-		return "", fmt.Errorf("Impossible d'obtenir un token OAuth : %w", err)
+		return accessToken{}, fmt.Errorf("Impossible d'obtenir un token OAuth : %w", err)
 	}
 
 	var duration time.Duration = time.Duration(token.ExpiresIn) * time.Second
 
 	if duration <= 0 || int64(duration/time.Second) != int64(token.ExpiresIn) {
-		return "", fmt.Errorf("Durée du token OAuth invalide")
+		return accessToken{}, fmt.Errorf("Durée du token OAuth invalide")
 	}
 
 	var expiresAt time.Time = now.Add(duration)
 
 	if !expiresAt.After(time.Now()) {
-		return "", fmt.Errorf("Le token OAuth est déjà expiré")
+		return accessToken{}, fmt.Errorf("Le token OAuth est déjà expiré")
 	}
 
 	var margin time.Duration = 30 * time.Second
@@ -129,6 +140,17 @@ func (manager *TokenManager) GetAccessToken() (string, error) {
 	manager.accessToken = token.AccessToken
 	manager.expiresAt = expiresAt
 	manager.refreshAt = expiresAt.Add(-margin)
+	manager.generation++
 
-	return manager.accessToken, nil
+	return accessToken{value: manager.accessToken, generation: manager.generation}, nil
+}
+
+func (manager *TokenManager) rejectAccessToken(token accessToken) {
+	manager.mutex.Lock()
+	defer manager.mutex.Unlock()
+
+	// Un 401 tardif ne doit pas invalider un jeton obtenu entre-temps.
+	if manager.generation == token.generation {
+		manager.refreshAt = time.Time{}
+	}
 }
