@@ -9,10 +9,79 @@
 </head>
 <body>
   {{template "header.html" .}}
-  <main class="container prose">
-    <p class="eyebrow">Le projet</p>
-    <h1>A propos de DataDex</h1>
-    <p>DataDex est une application realisee dans le cadre d'un projet Ynov pour explorer des donnees World of Warcraft via l'API Battle.net.</p>
+  <main class="container about-page">
+    <section class="hero about-hero">
+      <p class="eyebrow">Le codex du voyageur</p>
+      <h1>À propos de <span>DataDex</span></h1>
+      <p>
+        Un guide pour explorer les peuples, les classes et les familiers d’Azeroth.
+        Retrouve leurs informations essentielles, découvre leurs particularités
+        et garde tes trouvailles préférées à portée de main.
+      </p>
+      <div class="about-actions">
+        <a class="button" href="/collections">Explorer les collections</a>
+        <a class="button button-secondary" href="https://github.com/Mathiazfnt/DataDex" target="_blank" rel="noopener noreferrer">
+          Voir le projet sur GitHub
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="about-section" aria-labelledby="about-explore-title">
+      <div class="about-section-heading">
+        <p class="eyebrow">Explore Azeroth</p>
+        <h2 id="about-explore-title">Tout un monde à découvrir</h2>
+        <p>Parcours les collections et ouvre une fiche pour consulter les détails disponibles via Battle.net.</p>
+      </div>
+      <div class="about-feature-grid">
+        <a class="about-feature-card" href="/races">
+          <span class="about-feature-number">01</span>
+          <span class="about-feature-label">Peuples d’Azeroth</span>
+          <h3>Les races</h3>
+          <p>Compare les factions, les classes jouables et les caractéristiques raciales.</p>
+          <span class="about-feature-link">Découvrir les races <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="about-feature-card" href="/classes">
+          <span class="about-feature-number">02</span>
+          <span class="about-feature-label">Voies et spécialisations</span>
+          <h3>Les classes</h3>
+          <p>Explore les ressources, les spécialisations et les illustrations disponibles.</p>
+          <span class="about-feature-link">Découvrir les classes <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="about-feature-card" href="/pets">
+          <span class="about-feature-number">03</span>
+          <span class="about-feature-label">Compagnons de voyage</span>
+          <h3>Les familiers</h3>
+          <p>Recherche des familiers par nom, famille, source d’obtention et caractéristiques.</p>
+          <span class="about-feature-link">Découvrir les familiers <span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="about-bottom-grid">
+      <article class="about-info-card">
+        <p class="eyebrow">Pensé pour explorer</p>
+        <h2>Ton aventure, à ta façon</h2>
+        <ul class="about-check-list">
+          <li>Recherche et filtres pour retrouver rapidement une ressource.</li>
+          <li>Fiches détaillées avec les informations et médias disponibles.</li>
+          <li>Favoris enregistrés pour retrouver facilement tes découvertes.</li>
+        </ul>
+      </article>
+      <article class="about-info-card about-project-card">
+        <p class="eyebrow">Le projet</p>
+        <h2>Un projet étudiant et ouvert</h2>
+        <p>
+          DataDex est réalisé dans le cadre d’un projet Ynov. L’application s’appuie
+          sur l’API officielle Battle.net et présente les données dans une interface
+          conçue pour être simple à parcourir.
+        </p>
+        <a class="about-repository-link" href="https://github.com/Mathiazfnt/DataDex" target="_blank" rel="noopener noreferrer">
+          github.com/Mathiazfnt/DataDex
+          <span aria-hidden="true">↗</span>
+        </a>
+      </article>
+    </section>
   </main>
   {{template "footer.html" .}}
 </body>

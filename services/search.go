@@ -9,6 +9,7 @@ type Race struct {
 	Name            string
 	Faction         string
 	IsAllied        bool
+	IsSelectable    bool
 	PlayableClasses []string
 }
 
@@ -16,13 +17,18 @@ type RaceFilters struct {
 	Faction       string
 	PlayableClass string
 	Allied        string
+	Selectable    string
 }
 
 type SearchEntry struct {
-	Name        string
-	Collection  string
-	Description string
-	URL         string
+	Name         string
+	Collection   string
+	Description  string
+	URL          string
+	ResourceType string
+	ResourceID   int
+	MediaID      int
+	ImageURL     string
 }
 
 func NormalizeSearch(query string) string {

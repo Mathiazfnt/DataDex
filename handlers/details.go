@@ -9,21 +9,41 @@ import (
 )
 
 type raceDetailHandler struct {
-	renderer *Renderer
-	catalog  raceCatalogService
+	renderer  *Renderer
+	catalog   raceCatalogService
+	favorites favoriteStatusService
 }
 
-type raceDetailPageData struct {
-	Title  string
-	Type   string
-	Active string
-	Race   models.Race
+type detailPageData struct {
+	Title                 string
+	Type                  string
+	Active                string
+	Race                  *models.Race
+	Class                 *models.Class
+	Pet                   *models.Pet
+	ClassImageURL         string
+	ClassMediaUnavailable bool
+	PetImageURL           string
+	PetMediaUnavailable   bool
+	IsFavorite            bool
+	FavoriteType          string
+	FavoriteID            int
+	ReturnURL             string
 }
 
-func NewRaceDetailHandler(renderer *Renderer, catalog raceCatalogService) http.Handler {
+func NewRaceDetailHandler(
+	renderer *Renderer,
+	catalog raceCatalogService,
+	favorites ...favoriteStatusService,
+) http.Handler {
+	var favoriteService favoriteStatusService
+	if len(favorites) > 0 {
+		favoriteService = favorites[0]
+	}
 	return &raceDetailHandler{
-		renderer: renderer,
-		catalog:  catalog,
+		renderer:  renderer,
+		catalog:   catalog,
+		favorites: favoriteService,
 	}
 }
 
@@ -53,11 +73,24 @@ func (handler *raceDetailHandler) ServeHTTP(w http.ResponseWriter, r *http.Reque
 
 	for _, race := range races {
 		if race.ID == id {
-			data := raceDetailPageData{
-				Title:  race.Name,
-				Type:   "Race",
-				Active: "races",
-				Race:   race,
+			favoriteIDs, err := favoriteStatusByIDs(
+				handler.favorites,
+				models.FavoriteTypeRace,
+				[]int{race.ID},
+			)
+			if err != nil {
+				favoriteStatusError(w, err)
+				return
+			}
+			data := detailPageData{
+				Title:        race.Name,
+				Type:         "Race",
+				Active:       "races",
+				Race:         &race,
+				IsFavorite:   favoriteIDs[race.ID],
+				FavoriteType: models.FavoriteTypeRace,
+				FavoriteID:   race.ID,
+				ReturnURL:    r.URL.RequestURI(),
 			}
 			if err := handler.renderer.Render(w, "detail.html", data); err != nil {
 				log.Printf("render Battle.net race detail %d: %v", id, err)

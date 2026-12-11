@@ -10,11 +10,102 @@
 <body>
   {{template "header.html" .}}
   <main class="container">
-    <div class="page-heading"><p class="eyebrow">Collection</p><h1>Classes</h1></div>
-    <div class="empty-state">
-      <h2>Aucune classe disponible</h2>
-      <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+    <div class="page-heading">
+      <p class="eyebrow">Collection</p>
+      <h1>Classes</h1>
+      <p class="catalog-note">{{.Description}}</p>
     </div>
+    <form class="search-panel filter-panel" action="/classes" method="get">
+      <div class="filter-query">
+        <label for="class-query">Classe, ressource ou spécialisation</label>
+        <input id="class-query" name="q" type="search" value="{{.Query}}" placeholder="Ex. nom, ressource ou spécialisation">
+      </div>
+      <div class="filter-grid">
+        <div>
+          <label for="class-resource">Ressource</label>
+          <select id="class-resource" name="resource">
+            <option value="">Toutes les ressources</option>
+            {{range .Resources}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+            {{end}}
+          </select>
+        </div>
+        <div>
+          <label for="class-specialization">Spécialisation</label>
+          <select id="class-specialization" name="specialization">
+            <option value="">Toutes les spécialisations</option>
+            {{range .Specializations}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+            {{end}}
+          </select>
+        </div>
+        <div>
+          <label for="class-per-page">Résultats par page</label>
+          <select id="class-per-page" name="per_page">
+            {{range .PageSizes}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+            {{end}}
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="button" type="submit">Rechercher et filtrer</button>
+        <a class="button button-secondary" href="/classes">Réinitialiser</a>
+      </div>
+    </form>
+    <section class="catalog-results" aria-live="polite">
+      <p class="result-count">{{.ResultCount}} classe(s)</p>
+      {{if .Classes}}
+        <div class="resource-grid">
+          {{range .Classes}}
+            <article class="resource-card">
+              <form class="favorite-toggle" action="{{if index $.FavoriteIDs .ID}}/favorites/remove{{else}}/favorites/add{{end}}" method="post">
+                <input type="hidden" name="type" value="class">
+                <input type="hidden" name="id" value="{{.ID}}">
+                <input type="hidden" name="return_to" value="{{$.ReturnURL}}">
+                <button class="favorite-button {{if index $.FavoriteIDs .ID}}is-favorite{{end}}" type="submit" aria-pressed="{{if index $.FavoriteIDs .ID}}true{{else}}false{{end}}" aria-label="{{if index $.FavoriteIDs .ID}}Retirer {{.Name}} des favoris{{else}}Ajouter {{.Name}} aux favoris{{end}}" title="{{if index $.FavoriteIDs .ID}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+                </button>
+              </form>
+              {{if index $.ClassImages .ID}}<img class="resource-card-image class-card-image" src="{{index $.ClassImages .ID}}" alt="Illustration de {{.Name}}" width="96" height="96" loading="lazy" decoding="async">{{end}}
+              <p class="eyebrow">Classe jouable · ID {{.ID}}</p>
+              <h2>{{.Name}}</h2>
+              {{if .PowerType}}<p>Ressource : <strong>{{.PowerType.Name}}</strong></p>{{end}}
+              {{if .Specializations}}
+                <p>Spécialisations : {{len .Specializations}}</p>
+                <div class="class-spec-list">
+                  {{range .Specializations}}<span class="class-spec-chip">{{.Name}}</span>{{end}}
+                </div>
+              {{else}}
+                <p>Aucune spécialisation renseignée.</p>
+              {{end}}
+              <a class="button button-secondary" href="/classes/detail/{{.ID}}">Voir la fiche</a>
+            </article>
+          {{end}}
+        </div>
+      {{else}}
+        <div class="empty-state">
+          <h2>Aucune classe trouvée</h2>
+          <p>Essaie un autre nom de classe, de ressource ou de spécialisation.</p>
+          <a class="button button-secondary" href="/classes">Afficher toutes les classes</a>
+        </div>
+      {{end}}
+      {{if gt .TotalPages 1}}
+        <nav class="pagination" aria-label="Pagination des classes">
+          {{if .PreviousURL}}
+            <a class="button button-secondary" href="{{.PreviousURL}}" rel="prev">Précédente</a>
+          {{end}}
+          <div class="pagination-pages">
+            {{range .Pages}}
+              <a href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{.Number}}</a>
+            {{end}}
+          </div>
+          {{if .NextURL}}
+            <a class="button button-secondary" href="{{.NextURL}}" rel="next">Suivante</a>
+          {{end}}
+        </nav>
+      {{end}}
+    </section>
   </main>
   {{template "footer.html" .}}
 </body>

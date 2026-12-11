@@ -10,11 +10,128 @@
 <body>
   {{template "header.html" .}}
   <main class="container">
-    <div class="page-heading"><p class="eyebrow">Collection</p><h1>Familiers</h1></div>
-    <div class="empty-state">
-      <h2>Aucun familier disponible</h2>
-      <p>Les données du catalogue ne sont pas disponibles pour le moment.</p>
+    <div class="page-heading">
+      <p class="eyebrow">Collection</p>
+      <h1>Familiers</h1>
+      <p class="catalog-note">{{.Description}}</p>
     </div>
+    <form class="search-panel filter-panel" action="/pets" method="get">
+      <div class="filter-grid pet-filter-grid">
+        <div class="filter-query">
+          <label for="pet-query">Nom du familier</label>
+          <input id="pet-query" name="q" type="search" value="{{.Query}}" placeholder="Rechercher un familier">
+        </div>
+        <div>
+          <label for="pet-family">Famille</label>
+          <input id="pet-family" name="family" type="search" value="{{.Family}}" placeholder="Ex. bête, dragon">
+        </div>
+        <div>
+          <label for="pet-source">Source d’obtention</label>
+          <input id="pet-source" name="source" type="search" value="{{.Source}}" placeholder="Ex. quête, vendeur">
+        </div>
+        <div>
+          <label for="pet-capturable">Capturable</label>
+          <select id="pet-capturable" name="capturable">
+            <option value="">Tous</option>
+            <option value="yes" {{if eq .Capturable "yes"}}selected{{end}}>Oui</option>
+            <option value="no" {{if eq .Capturable "no"}}selected{{end}}>Non</option>
+          </select>
+        </div>
+        <div>
+          <label for="pet-tradable">Échangeable</label>
+          <select id="pet-tradable" name="tradable">
+            <option value="">Tous</option>
+            <option value="yes" {{if eq .Tradable "yes"}}selected{{end}}>Oui</option>
+            <option value="no" {{if eq .Tradable "no"}}selected{{end}}>Non</option>
+          </select>
+        </div>
+        <div>
+          <label for="pet-battle">Mascotte de combat</label>
+          <select id="pet-battle" name="battle_pet">
+            <option value="">Toutes</option>
+            <option value="yes" {{if eq .BattlePet "yes"}}selected{{end}}>Oui</option>
+            <option value="no" {{if eq .BattlePet "no"}}selected{{end}}>Non</option>
+          </select>
+        </div>
+        <div>
+          <label for="pet-faction">Restriction de faction</label>
+          <select id="pet-faction" name="faction">
+            <option value="">Toutes</option>
+            <option value="alliance" {{if eq .Faction "alliance"}}selected{{end}}>Alliance uniquement</option>
+            <option value="horde" {{if eq .Faction "horde"}}selected{{end}}>Horde uniquement</option>
+            <option value="neutral" {{if eq .Faction "neutral"}}selected{{end}}>Sans restriction</option>
+          </select>
+        </div>
+        <div>
+          <label for="pet-per-page">Résultats par page</label>
+          <select id="pet-per-page" name="per_page">
+            {{range .PageSizes}}
+              <option value="{{.Value}}" {{if .Selected}}selected{{end}}>{{.Value}}</option>
+            {{end}}
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="button" type="submit">Rechercher et filtrer</button>
+        <a class="button button-secondary" href="/pets">Réinitialiser</a>
+      </div>
+    </form>
+    <section class="catalog-results" aria-live="polite">
+      <p class="result-count">{{.ResultCount}} familier(s)</p>
+      {{if .Pets}}
+        <div class="resource-grid">
+          {{range .Pets}}
+            <article class="resource-card">
+              <form class="favorite-toggle" action="{{if index $.FavoriteIDs .ID}}/favorites/remove{{else}}/favorites/add{{end}}" method="post">
+                <input type="hidden" name="type" value="pet">
+                <input type="hidden" name="id" value="{{.ID}}">
+                <input type="hidden" name="return_to" value="{{$.ReturnURL}}">
+                <button class="favorite-button {{if index $.FavoriteIDs .ID}}is-favorite{{end}}" type="submit" aria-pressed="{{if index $.FavoriteIDs .ID}}true{{else}}false{{end}}" aria-label="{{if index $.FavoriteIDs .ID}}Retirer {{.Name}} des favoris{{else}}Ajouter {{.Name}} aux favoris{{end}}" title="{{if index $.FavoriteIDs .ID}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+                </button>
+              </form>
+              {{if index $.PetImages .ID}}<img class="resource-card-image" src="{{index $.PetImages .ID}}" alt="{{.Name}}" loading="lazy" decoding="async">{{end}}
+              <p class="eyebrow">Familier · ID {{.ID}}</p>
+              <h2>{{.Name}}</h2>
+              {{with index $.PetDetails .ID}}
+                <div class="pet-card-meta">
+                  {{if .BattlePetType.Name}}<span>{{.BattlePetType.Name}}</span>{{end}}
+                  {{if .Source.Name}}<span>Obtention : {{.Source.Name}}</span>{{end}}
+                </div>
+                <div class="pet-card-status">
+                  {{if .IsCapturable}}<span>Capturable</span>{{end}}
+                  {{if .IsTradable}}<span>Échangeable</span>{{end}}
+                  {{if .IsAllianceOnly}}<span>Alliance</span>{{end}}
+                  {{if .IsHordeOnly}}<span>Horde</span>{{end}}
+                </div>
+              {{end}}
+              <a class="button button-secondary" href="/pets/detail/{{.ID}}">Voir la fiche</a>
+            </article>
+          {{end}}
+        </div>
+      {{else}}
+        <div class="empty-state">
+          <h2>Aucun familier trouvé</h2>
+          <p>Essaie un autre nom ou réinitialise la recherche.</p>
+          <a class="button button-secondary" href="/pets">Afficher tous les familiers</a>
+        </div>
+      {{end}}
+      {{if gt .TotalPages 1}}
+        <nav class="pagination" aria-label="Pagination des familiers">
+          {{if .PreviousURL}}
+            <a class="button button-secondary" href="{{.PreviousURL}}" rel="prev">Précédente</a>
+          {{end}}
+          <div class="pagination-pages">
+            {{range .Pages}}
+              <a href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{.Number}}</a>
+            {{end}}
+          </div>
+          {{if .NextURL}}
+            <a class="button button-secondary" href="{{.NextURL}}" rel="next">Suivante</a>
+          {{end}}
+        </nav>
+      {{end}}
+    </section>
   </main>
   {{template "footer.html" .}}
 </body>

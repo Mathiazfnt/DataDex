@@ -38,6 +38,7 @@ type raceCatalogPageData struct {
 	Faction     string
 	Class       string
 	Allied      string
+	Selectable  string
 	Factions    []raceOption
 	Classes     []raceOption
 	PageSizes   []pageSizeOption
@@ -48,6 +49,8 @@ type raceCatalogPageData struct {
 	NextURL     string
 	Pages       []paginationPageLink
 	Races       []services.Race
+	FavoriteIDs map[int]bool
+	ReturnURL   string
 }
 
 type catalogSearchPageData struct {
@@ -57,40 +60,62 @@ type catalogSearchPageData struct {
 	Description string
 	ResultCount int
 	Entries     []services.SearchEntry
+	TotalPages  int
+	PreviousURL string
+	NextURL     string
+	Pages       []paginationPageLink
 }
 
 type raceCatalogHandler struct {
-	renderer *Renderer
-	catalog  raceCatalogService
-	page     string
-	title    string
-	active   string
-	action   string
-	heading  string
+	renderer  *Renderer
+	catalog   raceCatalogService
+	favorites favoriteStatusService
+	page      string
+	title     string
+	active    string
+	action    string
+	heading   string
 }
 
 type raceCatalogService interface {
 	GetRaces() ([]models.Race, error)
 }
 
-type catalogSearchHandler struct {
-	renderer *Renderer
-	catalog  raceCatalogService
+type catalogSearchService interface {
+	GetRaces() ([]models.Race, error)
+	GetClasses() ([]models.Class, error)
+	GetPets() ([]models.ResourceReference, error)
+	GetClassMedia(id int) (models.Media, error)
+	GetPetMedia(id int) (models.Media, error)
 }
 
-func NewRaceCatalogHandler(renderer *Renderer, catalog raceCatalogService) http.Handler {
+type catalogSearchHandler struct {
+	renderer *Renderer
+	catalog  catalogSearchService
+}
+
+func NewRaceCatalogHandler(
+	renderer *Renderer,
+	catalog raceCatalogService,
+	favorites ...favoriteStatusService,
+) http.Handler {
+	var favoriteService favoriteStatusService
+	if len(favorites) > 0 {
+		favoriteService = favorites[0]
+	}
 	return &raceCatalogHandler{
-		renderer: renderer,
-		catalog:  catalog,
-		page:     "races.html",
-		title:    "Races",
-		active:   "races",
-		action:   "/races",
-		heading:  "Catalogue des races",
+		renderer:  renderer,
+		catalog:   catalog,
+		favorites: favoriteService,
+		page:      "races.html",
+		title:     "Races",
+		active:    "races",
+		action:    "/races",
+		heading:   "Catalogue des races",
 	}
 }
 
-func NewSearchHandler(renderer *Renderer, catalog raceCatalogService) http.Handler {
+func NewSearchHandler(renderer *Renderer, catalog catalogSearchService) http.Handler {
 	return &catalogSearchHandler{renderer: renderer, catalog: catalog}
 }
 
@@ -106,26 +131,129 @@ func (handler *catalogSearchHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 	}
 
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	races, err := handler.catalog.GetRaces()
-	if err != nil {
-		log.Printf("load Battle.net catalog for search: %v", err)
-		http.Error(w, "Impossible de rechercher dans le catalogue Battle.net", http.StatusBadGateway)
-		return
+	var entries []services.SearchEntry
+	if query != "" {
+		races, err := handler.catalog.GetRaces()
+		if err != nil {
+			log.Printf("load Battle.net races for search: %v", err)
+			http.Error(w, "Impossible de rechercher dans le catalogue Battle.net", http.StatusBadGateway)
+			return
+		}
+		classes, err := handler.catalog.GetClasses()
+		if err != nil {
+			log.Printf("load Battle.net classes for search: %v", err)
+			http.Error(w, "Impossible de rechercher dans le catalogue Battle.net", http.StatusBadGateway)
+			return
+		}
+		pets, err := handler.catalog.GetPets()
+		if err != nil {
+			log.Printf("load Battle.net pets for search: %v", err)
+			http.Error(w, "Impossible de rechercher dans le catalogue Battle.net", http.StatusBadGateway)
+			return
+		}
+
+		entries = append(entries, raceSearchEntries(races)...)
+		entries = append(entries, classSearchEntries(classes)...)
+		entries = append(entries, petSearchEntries(pets)...)
+		entries = services.SearchCatalog(entries, query)
 	}
 
-	entries := services.SearchCatalog(raceSearchEntries(races), query)
+	description := "Recherche parmi les races, classes et familiers de Battle.net."
+	if query == "" {
+		description = "Saisis un nom ou un terme pour rechercher dans les races, classes et familiers."
+	}
+	pageSize := models.ValiderParPage(r.URL.Query().Get("per_page"))
+	totalPages := models.CalculerNombrePages(len(entries), pageSize)
+	currentPage := models.ValiderPage(r.URL.Query().Get("page"), totalPages)
+	pages, previousURL, nextURL := catalogPaginationLinks(
+		"/search",
+		url.Values{"q": {query}},
+		currentPage,
+		totalPages,
+		pageSize,
+	)
+	pageEntries := models.DecouperPage(entries, currentPage, pageSize)
+	for index := range pageEntries {
+		entry := &pageEntries[index]
+		var media models.Media
+		var mediaErr error
+		switch entry.ResourceType {
+		case models.FavoriteTypeClass:
+			if entry.MediaID > 0 {
+				media, mediaErr = handler.catalog.GetClassMedia(entry.MediaID)
+			}
+		case models.FavoriteTypePet:
+			if entry.MediaID > 0 {
+				media, mediaErr = handler.catalog.GetPetMedia(entry.MediaID)
+			}
+		}
+		if mediaErr != nil {
+			log.Printf("load Battle.net search image for %s/%d: %v", entry.ResourceType, entry.ResourceID, mediaErr)
+			continue
+		}
+		entry.ImageURL = media.ImageURL()
+	}
 	data := catalogSearchPageData{
 		Title:       "Recherche",
 		Active:      "search",
 		Query:       query,
-		Description: "Recherche dans les races de Battle.net. Les classes et les familiers ne sont pas encore reliés à l’API.",
+		Description: description,
 		ResultCount: len(entries),
-		Entries:     entries,
+		Entries:     pageEntries,
+		TotalPages:  totalPages,
+		PreviousURL: previousURL,
+		NextURL:     nextURL,
+		Pages:       pages,
 	}
 	if err := handler.renderer.Render(w, "search.html", data); err != nil {
 		log.Printf("render catalog search page: %v", err)
 		http.Error(w, "Impossible d’afficher la page", http.StatusInternalServerError)
 	}
+}
+
+func classSearchEntries(classes []models.Class) []services.SearchEntry {
+	entries := make([]services.SearchEntry, 0, len(classes))
+	for _, class := range classes {
+		details := []string{"Classe jouable"}
+		if class.PowerType != nil && class.PowerType.Name != "" {
+			details = append(details, "Ressource : "+class.PowerType.Name)
+		}
+		specializations := make([]string, 0, len(class.Specializations))
+		for _, specialization := range class.Specializations {
+			specializations = append(specializations, specialization.Name)
+		}
+		if len(specializations) > 0 {
+			details = append(details, "Spécialisations : "+strings.Join(specializations, ", "))
+		}
+		entries = append(entries, services.SearchEntry{
+			Name:         class.Name,
+			Collection:   "Classes",
+			Description:  strings.Join(details, " · "),
+			URL:          fmt.Sprintf("/classes/detail/%d", class.ID),
+			ResourceType: models.FavoriteTypeClass,
+			ResourceID:   class.ID,
+		})
+		if class.Media != nil {
+			entries[len(entries)-1].MediaID = class.Media.ID
+		}
+	}
+	return entries
+}
+
+func petSearchEntries(pets []models.ResourceReference) []services.SearchEntry {
+	entries := make([]services.SearchEntry, 0, len(pets))
+	for _, pet := range pets {
+		entries = append(entries, services.SearchEntry{
+			Name:         pet.Name,
+			Collection:   "Familiers",
+			Description:  fmt.Sprintf("Familier (pet) Battle.net · ID %d", pet.ID),
+			URL:          fmt.Sprintf("/pets/detail/%d", pet.ID),
+			ResourceType: models.FavoriteTypePet,
+			ResourceID:   pet.ID,
+			MediaID:      pet.ID,
+		})
+	}
+	return entries
 }
 
 func raceSearchEntries(races []models.Race) []services.SearchEntry {
@@ -151,10 +279,12 @@ func raceSearchEntries(races []models.Race) []services.SearchEntry {
 		}
 
 		entries = append(entries, services.SearchEntry{
-			Name:        race.Name,
-			Collection:  "Races",
-			Description: strings.Join(details, " · "),
-			URL:         fmt.Sprintf("/races/detail/%d", race.ID),
+			Name:         race.Name,
+			Collection:   "Races",
+			Description:  strings.Join(details, " · "),
+			URL:          fmt.Sprintf("/races/detail/%d", race.ID),
+			ResourceType: models.FavoriteTypeRace,
+			ResourceID:   race.ID,
 		})
 	}
 	return entries
@@ -175,8 +305,13 @@ func (handler *raceCatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 	faction := strings.TrimSpace(r.URL.Query().Get("faction"))
 	playableClass := strings.TrimSpace(r.URL.Query().Get("class"))
 	allied := strings.TrimSpace(r.URL.Query().Get("allied"))
+	selectable := strings.TrimSpace(r.URL.Query().Get("selectable"))
 	if allied != "" && allied != "yes" && allied != "no" {
 		http.Error(w, "Le filtre de race alliée est invalide", http.StatusBadRequest)
+		return
+	}
+	if selectable != "" && selectable != "yes" && selectable != "no" {
+		http.Error(w, "Le filtre de sélection de race est invalide", http.StatusBadRequest)
 		return
 	}
 
@@ -193,6 +328,7 @@ func (handler *raceCatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		Faction:       faction,
 		PlayableClass: playableClass,
 		Allied:        allied,
+		Selectable:    selectable,
 	})
 	pageSize := models.ValiderParPage(r.URL.Query().Get("per_page"))
 	totalPages := models.CalculerNombrePages(len(results), pageSize)
@@ -203,10 +339,25 @@ func (handler *raceCatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		faction,
 		playableClass,
 		allied,
+		selectable,
 		currentPage,
 		totalPages,
 		pageSize,
 	)
+	pageRaces := models.DecouperPage(results, currentPage, pageSize)
+	raceIDs := make([]int, 0, len(pageRaces))
+	for _, race := range pageRaces {
+		raceIDs = append(raceIDs, race.ID)
+	}
+	favoriteIDs, err := favoriteStatusByIDs(
+		handler.favorites,
+		models.FavoriteTypeRace,
+		raceIDs,
+	)
+	if err != nil {
+		favoriteStatusError(w, err)
+		return
+	}
 	data := raceCatalogPageData{
 		Title:       handler.title,
 		Active:      handler.active,
@@ -217,6 +368,7 @@ func (handler *raceCatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		Faction:     faction,
 		Class:       playableClass,
 		Allied:      allied,
+		Selectable:  selectable,
 		Factions:    selectedOptions(factions, faction),
 		Classes:     selectedOptions(classes, playableClass),
 		PageSizes:   selectedPageSizes(pageSize),
@@ -226,7 +378,9 @@ func (handler *raceCatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		PreviousURL: previousURL,
 		NextURL:     nextURL,
 		Pages:       pageLinks,
-		Races:       models.DecouperPage(results, currentPage, pageSize),
+		Races:       pageRaces,
+		FavoriteIDs: favoriteIDs,
+		ReturnURL:   r.URL.RequestURI(),
 	}
 	if err := handler.renderer.Render(w, handler.page, data); err != nil {
 		log.Printf("render race catalog page %q: %v", handler.page, err)
@@ -247,7 +401,24 @@ func selectedPageSizes(selected int) []pageSizeOption {
 }
 
 func racePaginationLinks(
-	action, query, faction, playableClass, allied string,
+	action, query, faction, playableClass, allied, selectable string,
+	currentPage, totalPages, pageSize int,
+) ([]paginationPageLink, string, string) {
+	filters := url.Values{
+		"q":       {query},
+		"faction": {faction},
+		"class":   {playableClass},
+		"allied":  {allied},
+	}
+	if selectable != "" {
+		filters.Set("selectable", selectable)
+	}
+	return catalogPaginationLinks(action, filters, currentPage, totalPages, pageSize)
+}
+
+func catalogPaginationLinks(
+	action string,
+	filters url.Values,
 	currentPage, totalPages, pageSize int,
 ) ([]paginationPageLink, string, string) {
 	if totalPages <= 1 {
@@ -255,11 +426,10 @@ func racePaginationLinks(
 	}
 
 	buildURL := func(page int) string {
-		values := url.Values{}
-		values.Set("q", query)
-		values.Set("faction", faction)
-		values.Set("class", playableClass)
-		values.Set("allied", allied)
+		values := make(url.Values, len(filters)+2)
+		for key, entries := range filters {
+			values[key] = append([]string(nil), entries...)
+		}
 		values.Set("page", strconv.Itoa(page))
 		values.Set("per_page", strconv.Itoa(pageSize))
 		return action + "?" + values.Encode()
@@ -298,6 +468,7 @@ func convertBattleNetRaces(races []models.Race) []services.Race {
 			Name:            race.Name,
 			Faction:         race.Faction.Name,
 			IsAllied:        race.IsAlliedRace,
+			IsSelectable:    race.IsSelectable,
 			PlayableClasses: playableClasses,
 		})
 	}

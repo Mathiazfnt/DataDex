@@ -9,6 +9,7 @@ func FilterRaces(races []Race, filters RaceFilters) []Race {
 	faction := NormalizeSearch(filters.Faction)
 	playableClass := NormalizeSearch(filters.PlayableClass)
 	allied := NormalizeSearch(filters.Allied)
+	selectable := NormalizeSearch(filters.Selectable)
 
 	results := make([]Race, 0, len(races))
 	for _, race := range races {
@@ -22,6 +23,12 @@ func FilterRaces(races []Race, filters RaceFilters) []Race {
 			continue
 		}
 		if allied == "no" && race.IsAllied {
+			continue
+		}
+		if selectable == "yes" && !race.IsSelectable {
+			continue
+		}
+		if selectable == "no" && race.IsSelectable {
 			continue
 		}
 		results = append(results, race)

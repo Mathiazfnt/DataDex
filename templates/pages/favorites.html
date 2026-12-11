@@ -10,8 +10,37 @@
 <body>
   {{template "header.html" .}}
   <main class="container">
-    <div class="page-heading"><p class="eyebrow">Mes selections</p><h1>Favoris</h1></div>
-    <section class="empty-state"><h2>Aucun favori pour le moment</h2><p>Ajoutez une ressource depuis sa page de detail.</p><a class="button button-secondary" href="/collections">Explorer</a></section>
+    <div class="page-heading">
+      <p class="eyebrow">Ma collection</p>
+      <h1>Favoris</h1>
+      <p class="catalog-note">Retrouve rapidement les races, classes et familiers que tu as sélectionnés.</p>
+    </div>
+    {{if .Favorites}}
+      <section class="resource-grid" aria-label="Mes favoris">
+        {{range .Favorites}}
+          <article class="resource-card favorite-card">
+            <form class="favorite-toggle" action="/favorites/remove" method="post">
+              <input type="hidden" name="type" value="{{.Type}}">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <input type="hidden" name="return_to" value="/favorites">
+              <button class="favorite-button is-favorite" type="submit" aria-label="Retirer ce favori" title="Retirer des favoris">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+              </button>
+            </form>
+            {{if .ImageURL}}<img class="resource-card-image" src="{{.ImageURL}}" alt="{{.Name}}" loading="lazy" decoding="async">{{end}}
+            <p class="eyebrow">{{.TypeLabel}} · ID {{.ID}}</p>
+            <h2>{{if .Name}}{{.Name}}{{else}}Ressource #{{.ID}}{{end}}</h2>
+            <a class="favorite-card-link" href="{{.URL}}">Voir la fiche</a>
+          </article>
+        {{end}}
+      </section>
+    {{else}}
+      <section class="empty-state">
+        <h2>Aucun favori pour le moment</h2>
+        <p>Appuie sur le cœur d’une race, d’une classe ou d’un familier pour l’ajouter ici.</p>
+        <a class="button button-secondary" href="/collections">Explorer les collections</a>
+      </section>
+    {{end}}
   </main>
   {{template "footer.html" .}}
 </body>

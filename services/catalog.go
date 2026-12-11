@@ -4,16 +4,19 @@ import (
 	"DataDex/battlenet"
 	"DataDex/cache"
 	"DataDex/models"
+	"context"
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 )
 
 const (
-	maxPetCacheEntries   = 512
-	maxClassMediaEntries = 128
-	maxPetMediaEntries   = 512
+	maxPetCacheEntries          = 512
+	maxClassMediaEntries        = 128
+	maxPetMediaEntries          = 512
+	maxConcurrentPetDetailLoads = 4
 )
 
 // ErrResourceNotFound indique qu'une ressource
@@ -29,6 +32,7 @@ type CatalogService struct {
 	raceCache       *cache.Cache[[]models.Race]
 	classCache      *cache.Cache[[]models.Class]
 	petIndexCache   *cache.Cache[models.PetIndex]
+	petDetailsCache *cache.Cache[[]models.Pet]
 	petCache        *cache.KeyedCache[int, models.Pet]
 	classMediaCache *cache.KeyedCache[int, models.Media]
 	petMediaCache   *cache.KeyedCache[int, models.Media]
@@ -46,6 +50,7 @@ func NewCatalogService(client *battlenet.Client, ttl time.Duration) (*CatalogSer
 	var raceCache *cache.Cache[[]models.Race]
 	var classCache *cache.Cache[[]models.Class]
 	var petIndexCache *cache.Cache[models.PetIndex]
+	var petDetailsCache *cache.Cache[[]models.Pet]
 
 	var petCache *cache.KeyedCache[int, models.Pet]
 	var classMediaCache *cache.KeyedCache[int, models.Media]
@@ -76,6 +81,15 @@ func NewCatalogService(client *battlenet.Client, ttl time.Duration) (*CatalogSer
 	if err != nil {
 		return nil, fmt.Errorf(
 			"impossible d'initialiser l'index des mascottes : %w",
+			err,
+		)
+	}
+
+	petDetailsCache, err = cache.NewCache[[]models.Pet](ttl)
+
+	if err != nil {
+		return nil, fmt.Errorf(
+			"impossible d'initialiser le cache des détails de mascottes : %w",
 			err,
 		)
 	}
@@ -121,6 +135,7 @@ func NewCatalogService(client *battlenet.Client, ttl time.Duration) (*CatalogSer
 		raceCache:       raceCache,
 		classCache:      classCache,
 		petIndexCache:   petIndexCache,
+		petDetailsCache: petDetailsCache,
 		petCache:        petCache,
 		classMediaCache: classMediaCache,
 		petMediaCache:   petMediaCache,
@@ -200,6 +215,19 @@ func clonePet(pet models.Pet) models.Pet {
 	result.Creature = cloneCatalogPointer(pet.Creature)
 
 	result.Media = cloneCatalogPointer(pet.Media)
+
+	return result
+}
+
+func clonePets(pets []models.Pet) []models.Pet {
+	if pets == nil {
+		return nil
+	}
+
+	result := make([]models.Pet, len(pets))
+	for index, pet := range pets {
+		result[index] = clonePet(pet)
+	}
 
 	return result
 }
@@ -446,10 +474,101 @@ func (service *CatalogService) GetPet(id int) (models.Pet, error) {
 	return clonePet(result), nil
 }
 
+// GetPetCatalogDetails charge les détails des mascottes à la demande
+// et les conserve en cache pour les filtres du catalogue.
+func (service *CatalogService) GetPetCatalogDetails() ([]models.Pet, error) {
+	var result []models.Pet
+	var err error
+
+	result, err = service.petDetailsCache.GetOrLoad(service.loadPetCatalogDetails)
+
+	if err != nil {
+		return nil, fmt.Errorf(
+			"impossible de récupérer les détails du catalogue des mascottes : %w",
+			err,
+		)
+	}
+
+	return clonePets(result), nil
+}
+
+func (service *CatalogService) loadPetCatalogDetails() ([]models.Pet, error) {
+	references, err := service.GetPets()
+	if err != nil {
+		return nil, fmt.Errorf("impossible de récupérer l'index des mascottes : %w", err)
+	}
+
+	if len(references) == 0 {
+		return []models.Pet{}, nil
+	}
+
+	type petDetailJob struct {
+		index int
+		id    int
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	jobs := make(chan petDetailJob)
+	loadErrors := make(chan error, 1)
+	details := make([]models.Pet, len(references))
+	workerCount := min(maxConcurrentPetDetailLoads, len(references))
+
+	var workers sync.WaitGroup
+	workers.Add(workerCount)
+	for worker := 0; worker < workerCount; worker++ {
+		go func() {
+			defer workers.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case job, open := <-jobs:
+					if !open {
+						return
+					}
+
+					pet, loadErr := service.GetPet(job.id)
+					if loadErr != nil {
+						select {
+						case loadErrors <- fmt.Errorf("impossible de charger la mascotte %d : %w", job.id, loadErr):
+						default:
+						}
+						cancel()
+						return
+					}
+					details[job.index] = pet
+				}
+			}
+		}()
+	}
+
+dispatch:
+	for index, reference := range references {
+		select {
+		case <-ctx.Done():
+			break dispatch
+		case jobs <- petDetailJob{index: index, id: reference.ID}:
+		}
+	}
+	close(jobs)
+	workers.Wait()
+
+	select {
+	case err = <-loadErrors:
+		return nil, err
+	default:
+	}
+
+	return details, nil
+}
+
 // InvalidatePets supprime l'index et les informations
 // détaillées des mascottes.
 func (service *CatalogService) InvalidatePets() {
 	service.petIndexCache.Invalidate()
+	service.petDetailsCache.Invalidate()
 	service.petCache.Invalidate()
 }
 

@@ -13,14 +13,42 @@ import (
 )
 
 type stubRaceCatalog struct {
-	races []models.Race
-	err   error
-	calls int
+	races      []models.Race
+	classes    []models.Class
+	pets       []models.ResourceReference
+	classMedia map[int]models.Media
+	petMedia   map[int]models.Media
+	err        error
+	classesErr error
+	petsErr    error
+	calls      int
 }
 
 func (catalog *stubRaceCatalog) GetRaces() ([]models.Race, error) {
 	catalog.calls++
 	return catalog.races, catalog.err
+}
+
+func (catalog *stubRaceCatalog) GetClasses() ([]models.Class, error) {
+	return catalog.classes, catalog.classesErr
+}
+
+func (catalog *stubRaceCatalog) GetPets() ([]models.ResourceReference, error) {
+	return catalog.pets, catalog.petsErr
+}
+
+func (catalog *stubRaceCatalog) GetClassMedia(id int) (models.Media, error) {
+	if media, ok := catalog.classMedia[id]; ok {
+		return media, nil
+	}
+	return models.Media{ID: id}, nil
+}
+
+func (catalog *stubRaceCatalog) GetPetMedia(id int) (models.Media, error) {
+	if media, ok := catalog.petMedia[id]; ok {
+		return media, nil
+	}
+	return models.Media{ID: id}, nil
 }
 
 func TestRaceCatalogHandlerSearchesAndCombinesFilters(t *testing.T) {
@@ -36,6 +64,7 @@ func TestRaceCatalogHandlerSearchesAndCombinesFilters(t *testing.T) {
 				Name:         "Orc",
 				Faction:      models.Faction{Name: "Horde"},
 				IsAlliedRace: true,
+				IsSelectable: true,
 				PlayableClasses: []models.ResourceReference{
 					{Name: "Chasseur"},
 				},
@@ -51,14 +80,14 @@ func TestRaceCatalogHandlerSearchesAndCombinesFilters(t *testing.T) {
 		},
 	}
 	handler := NewRaceCatalogHandler(renderer, catalog)
-	request := httptest.NewRequest(http.MethodGet, "/races?q=orc&faction=Horde&class=Chasseur&allied=yes", nil)
+	request := httptest.NewRequest(http.MethodGet, "/races?q=orc&faction=Horde&class=Chasseur&allied=yes&selectable=yes", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body.String())
 	}
-	for _, expected := range []string{"1 résultat(s)", `value="yes" selected`, "Orc", "Horde", "Chasseur", `value="Alliance"`} {
+	for _, expected := range []string{"1 résultat(s)", `id="selectable"`, `value="yes" selected`, "Orc", "Horde", "Chasseur", `value="Alliance"`, "Sélectionnable"} {
 		if !strings.Contains(response.Body.String(), expected) {
 			t.Errorf("response does not contain %q", expected)
 		}
@@ -77,9 +106,10 @@ func TestRaceCatalogHandlerPaginatesFilteredResults(t *testing.T) {
 	races := make([]models.Race, 21)
 	for index := range races {
 		races[index] = models.Race{
-			ID:      index + 1,
-			Name:    fmt.Sprintf("Race%02d", index+1),
-			Faction: models.Faction{Name: "Alliance"},
+			ID:           index + 1,
+			Name:         fmt.Sprintf("Race%02d", index+1),
+			Faction:      models.Faction{Name: "Alliance"},
+			IsSelectable: true,
 			PlayableClasses: []models.ResourceReference{
 				{Name: "Mage"},
 			},
@@ -88,7 +118,7 @@ func TestRaceCatalogHandlerPaginatesFilteredResults(t *testing.T) {
 	handler := NewRaceCatalogHandler(renderer, &stubRaceCatalog{races: races})
 	request := httptest.NewRequest(
 		http.MethodGet,
-		"/races?q=race&faction=Alliance&class=Mage&allied=no&per_page=10&page=2",
+		"/races?q=race&faction=Alliance&class=Mage&allied=no&selectable=yes&per_page=10&page=2",
 		nil,
 	)
 	response := httptest.NewRecorder()
@@ -104,8 +134,8 @@ func TestRaceCatalogHandlerPaginatesFilteredResults(t *testing.T) {
 		"Race20",
 		`<option value="10" selected>10</option>`,
 		`aria-current="page">2</a>`,
-		`href="/races?allied=no&amp;class=Mage&amp;faction=Alliance&amp;page=1&amp;per_page=10&amp;q=race"`,
-		`href="/races?allied=no&amp;class=Mage&amp;faction=Alliance&amp;page=3&amp;per_page=10&amp;q=race"`,
+		`href="/races?allied=no&amp;class=Mage&amp;faction=Alliance&amp;page=1&amp;per_page=10&amp;q=race&amp;selectable=yes"`,
+		`href="/races?allied=no&amp;class=Mage&amp;faction=Alliance&amp;page=3&amp;per_page=10&amp;q=race&amp;selectable=yes"`,
 	} {
 		if !strings.Contains(body, expected) {
 			t.Errorf("response does not contain %q", expected)
@@ -125,6 +155,40 @@ func TestGlobalSearchReturnsBattleNetRaceMatches(t *testing.T) {
 	}
 
 	catalog := &stubRaceCatalog{
+		classes: []models.Class{
+			{
+				ID:   3,
+				Name: "Chasseur",
+				Media: &models.MediaReference{
+					ID: 3,
+				},
+				PowerType: &models.ResourceReference{
+					Name: "Concentration",
+				},
+				Specializations: []models.ResourceReference{
+					{Name: "Maîtrise des bêtes"},
+				},
+			},
+		},
+		pets: []models.ResourceReference{
+			{ID: 39, Name: "Chasseur de dragon"},
+		},
+		classMedia: map[int]models.Media{
+			3: {
+				ID: 3,
+				Assets: []models.MediaAsset{
+					{Key: "icon", Value: "https://example.com/hunter.png"},
+				},
+			},
+		},
+		petMedia: map[int]models.Media{
+			39: {
+				ID: 39,
+				Assets: []models.MediaAsset{
+					{Key: "portrait", Value: "https://example.com/dragon.png"},
+				},
+			},
+		},
 		races: []models.Race{
 			{
 				ID:           2,
@@ -152,12 +216,21 @@ func TestGlobalSearchReturnsBattleNetRaceMatches(t *testing.T) {
 		t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body.String())
 	}
 	for _, expected := range []string{
-		"1 résultat(s)",
+		"3 résultat(s)",
 		"Orc",
 		"Races",
 		"Faction : Horde",
 		"Classes : Chasseur, Mage",
 		`href="/races/detail/2"`,
+		"Chasseur",
+		"Concentration",
+		"Maîtrise des bêtes",
+		`href="/classes/detail/3"`,
+		`src="https://example.com/hunter.png"`,
+		"Familiers",
+		"Chasseur de dragon",
+		`href="/pets/detail/39"`,
+		`src="https://example.com/dragon.png"`,
 		"Recherche : <strong>chasseur</strong>",
 	} {
 		if !strings.Contains(response.Body.String(), expected) {
@@ -175,6 +248,92 @@ func TestGlobalSearchReturnsBattleNetRaceMatches(t *testing.T) {
 	}
 	if strings.Contains(response.Body.String(), `class="search-panel" action="/search"`) {
 		t.Error("search results page contains a duplicate search form")
+	}
+}
+
+func TestGlobalSearchShowsPromptWithoutLoadingCatalogs(t *testing.T) {
+	renderer, err := NewRenderer(filepath.Join("..", "templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer() error = %v", err)
+	}
+	catalog := &stubRaceCatalog{}
+	handler := NewSearchHandler(renderer, catalog)
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/search", nil))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	if !strings.Contains(response.Body.String(), "Recherche dans tout Azeroth") {
+		t.Fatalf("response does not show the search prompt: %s", response.Body.String())
+	}
+	if catalog.calls != 0 {
+		t.Errorf("GetRaces() calls = %d, want 0 for an empty query", catalog.calls)
+	}
+}
+
+func TestGlobalSearchFindsPetsByCollectionTerm(t *testing.T) {
+	renderer, err := NewRenderer(filepath.Join("..", "templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer() error = %v", err)
+	}
+	pets := make([]models.ResourceReference, 0, 21)
+	for id := 1; id <= 21; id++ {
+		pets = append(pets, models.ResourceReference{
+			ID:   id,
+			Name: fmt.Sprintf("Compagnon %d", id),
+		})
+	}
+	catalog := &stubRaceCatalog{
+		pets: pets,
+	}
+
+	response := httptest.NewRecorder()
+	NewSearchHandler(renderer, catalog).ServeHTTP(
+		response,
+		httptest.NewRequest(http.MethodGet, "/search?q=pet", nil),
+	)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body.String())
+	}
+	for _, expected := range []string{
+		"21 résultat(s)",
+		"Compagnon 1",
+		"Familiers",
+		`href="/pets/detail/1"`,
+		`rel="next"`,
+		`href="/search?page=2&amp;per_page=20&amp;q=pet"`,
+	} {
+		if !strings.Contains(response.Body.String(), expected) {
+			t.Errorf("response does not contain %q", expected)
+		}
+	}
+}
+
+func TestGlobalSearchReportsClassAndPetCatalogFailures(t *testing.T) {
+	renderer, err := NewRenderer(filepath.Join("..", "templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer() error = %v", err)
+	}
+	for _, test := range []struct {
+		name    string
+		catalog *stubRaceCatalog
+	}{
+		{name: "classes", catalog: &stubRaceCatalog{classesErr: errors.New("classes unavailable")}},
+		{name: "pets", catalog: &stubRaceCatalog{petsErr: errors.New("pets unavailable")}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response := httptest.NewRecorder()
+			NewSearchHandler(renderer, test.catalog).ServeHTTP(
+				response,
+				httptest.NewRequest(http.MethodGet, "/search?q=pet", nil),
+			)
+			if response.Code != http.StatusBadGateway {
+				t.Fatalf("status = %d, want %d", response.Code, http.StatusBadGateway)
+			}
+		})
 	}
 }
 
@@ -205,13 +364,15 @@ func TestCollectionPagesDoNotShowLocalSampleEntries(t *testing.T) {
 	for _, page := range []struct {
 		name    string
 		samples []string
+		data    map[string]any
 	}{
-		{name: "classes.html", samples: []string{"Guerrier", "Chasseur", "Mage"}},
-		{name: "pets.html", samples: []string{"Lapin", "Hibou", "Hippogriffe"}},
+		{name: "classes.html", samples: []string{"Guerrier", "Chasseur", "Mage"}, data: map[string]any{"TotalPages": 0}},
+		{name: "pets.html", samples: []string{"Lapin", "Hibou", "Hippogriffe"}, data: map[string]any{"TotalPages": 0}},
 	} {
 		t.Run(page.name, func(t *testing.T) {
 			response := httptest.NewRecorder()
-			if err := renderer.Render(response, page.name, map[string]string{"Title": page.name}); err != nil {
+			page.data["Title"] = page.name
+			if err := renderer.Render(response, page.name, page.data); err != nil {
 				t.Fatalf("Render() error = %v", err)
 			}
 			for _, sample := range page.samples {
@@ -248,6 +409,12 @@ func TestRaceCatalogHandlerShowsEmptyStateAndValidatesFilters(t *testing.T) {
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/races?allied=maybe", nil))
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("invalid allied filter status = %d, want %d", response.Code, http.StatusBadRequest)
+	}
+
+	response = httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/races?selectable=maybe", nil))
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("invalid selectable filter status = %d, want %d", response.Code, http.StatusBadRequest)
 	}
 
 	response = httptest.NewRecorder()

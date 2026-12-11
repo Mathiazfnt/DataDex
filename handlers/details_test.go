@@ -47,7 +47,7 @@ func TestRaceDetailHandlerRendersBattleNetRace(t *testing.T) {
 	}
 	for _, expected := range []string{
 		"<h1>Orc</h1>",
-		`class="race-detail-hero"`,
+		`class="resource-detail-hero"`,
 		`class="detail-info-grid"`,
 		`class="detail-chip-grid"`,
 		`class="detail-spell-grid"`,
@@ -57,6 +57,8 @@ func TestRaceDetailHandlerRendersBattleNetRace(t *testing.T) {
 		"Sélectionnable",
 		"Chasseur",
 		"Fureur sanguinaire",
+		`name="type" value="race"`,
+		`name="id" value="2"`,
 		`href="/races"`,
 	} {
 		if !strings.Contains(response.Body.String(), expected) {

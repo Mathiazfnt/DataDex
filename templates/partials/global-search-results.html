@@ -11,6 +11,7 @@
       <div class="resource-grid">
         {{range .Entries}}
           <article class="resource-card">
+            {{if .ImageURL}}<img class="resource-card-image" src="{{.ImageURL}}" alt="{{.Name}}" loading="lazy" decoding="async">{{end}}
             <p class="eyebrow">{{.Collection}}</p>
             <h2>{{.Name}}</h2>
             <p>{{.Description}}</p>
@@ -18,13 +19,34 @@
           </article>
         {{end}}
       </div>
-    {{else}}
+    {{else if .Query}}
       <div class="empty-state">
         <h2>Aucun résultat</h2>
         <p>Essaie une autre recherche ou efface ta requête.</p>
         <a class="button button-secondary" href="/search">Effacer la recherche</a>
       </div>
+    {{else}}
+      <div class="empty-state">
+        <h2>Recherche dans tout Azeroth</h2>
+        <p>Saisis un nom de race, de classe ou de familier pour commencer.</p>
+        <a class="button button-secondary" href="/collections">Explorer les collections</a>
+      </div>
+    {{end}}
+    {{if gt .TotalPages 1}}
+      <nav class="pagination" aria-label="Pagination des résultats de recherche">
+        {{if .PreviousURL}}
+          <a class="button button-secondary" href="{{.PreviousURL}}" rel="prev">Précédente</a>
+        {{end}}
+        <div class="pagination-pages">
+          {{range .Pages}}
+            <a href="{{.URL}}" {{if .Current}}aria-current="page"{{end}}>{{.Number}}</a>
+          {{end}}
+        </div>
+        {{if .NextURL}}
+          <a class="button button-secondary" href="{{.NextURL}}" rel="next">Suivante</a>
+        {{end}}
+      </nav>
     {{end}}
   </section>
-  <p class="catalog-link">Besoin de filtres détaillés pour les races ? <a class="button button-secondary" href="/races">Ouvrir le catalogue des races</a>.</p>
+  <p class="catalog-link">Besoin des filtres détaillés ? <a class="button button-secondary" href="/collections">Ouvrir les collections</a>.</p>
 {{end}}

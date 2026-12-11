@@ -15,13 +15,14 @@ Exécuter les commandes depuis la racine du projet. `config.LoadConfig()` lit le
 | Langue | `fr_FR` |
 | Cache | 30 minutes |
 
-Le format de `.env` est `CLÉ=valeur`. Les lignes vides et les commentaires qui commencent par `#` sont ignorés. Sur `Dev_Backend`, le port est validé mais aucun serveur n’écoute encore. Le chemin des favoris est relatif à la racine depuis laquelle le programme est lancé.
+Le format de `.env` est `CLÉ=valeur`. Les lignes vides et les commentaires qui commencent par `#` sont ignorés. Depuis la racine du dépôt, `go run .` démarre le serveur HTTP sur le port configuré. Le chemin des favoris est relatif au répertoire courant.
+Au démarrage, l’application affiche également l’adresse locale correspondant à `PORT`, par exemple `http://localhost:6069/` avec le port par défaut.
 
 ## Organisation du code
 
 | Élément | Rôle |
 |---|---|
-| `main.go` et `config/` | Charger la configuration, puis construire le client, le catalogue et le service favoris |
+| `main.go` et `config/` | Charger la configuration, construire les services, raccorder les handlers et démarrer le serveur HTTP |
 | `battlenet/` | Obtenir le jeton OAuth, appeler l’API et valider les réponses |
 | `models/` | Représenter les références, les ressources détaillées, les médias et les favoris |
 | `cache/` | Réutiliser les résultats mémoire et coordonner les chargements |
@@ -56,9 +57,12 @@ Créer un `CatalogService` avec `services.NewCatalogService(client, cfg.CacheTTL
 | Classes | `GetClasses()`, `GetClass(id)` | Collections ou détails `models.Class` |
 | Index mascottes | `GetPets()`, `GetPetIndex()`, `GetPetReference(id)` | Références avec ID et nom |
 | Détail mascotte | `GetPet(id)` | `models.Pet`, avec données détaillées et champs facultatifs |
+| Détails du catalogue pour les filtres | `GetPetCatalogDetails()` | Collection détaillée en cache TTL, chargée à la demande |
 | Médias | `GetClassMedia(id)`, `GetPetMedia(id)` | `models.Media`, à lire avec `ImageURL()` pour l’affichage |
 
-Les races et classes sont chargées sous forme de collections détaillées mises en cache. L’index des mascottes écarte les entrées que Blizzard renvoie sans nom dans la langue demandée. Les détails et médias des mascottes sont chargés à la demande. Pour filtrer les mascottes sur la famille ou la capturabilité, il faut une source qui couvre ces champs sur toute la collection à filtrer. `GetPets()` suffit pour rechercher par nom ou paginer les références.
+Les races et classes sont chargées sous forme de collections détaillées mises en cache. L’index des mascottes écarte les entrées que Blizzard renvoie sans nom dans la langue demandée. `GetPets()` suffit pour rechercher par nom et paginer sans charger tous les détails. Les détails d’une mascotte et ses médias sont chargés à la demande.
+
+Les filtres avancés du catalogue de familiers utilisent `GetPetCatalogDetails()`. Au premier filtre avancé, cette méthode charge les détails des références de l’index avec au plus quatre requêtes simultanées, puis met la collection en cache pour le TTL configuré. Les requêtes suivantes réutilisent ce cache ; une expiration ou `InvalidatePets()` provoque un nouveau chargement. Le premier filtre avancé peut donc prendre plus de temps, et une erreur API est retournée sans utiliser un résultat incomplet.
 
 Les appels du catalogue renvoient des copies indépendantes des données en cache. Les caches indexés ont une capacité maximale et évincent les entrées dans l’ordre d’insertion. Les méthodes `InvalidateRaces`, `InvalidateClasses`, `InvalidatePets`, `InvalidateMedia` et `InvalidateAll` permettent de les vider explicitement. `errors.Is(err, services.ErrResourceNotFound)` permet de distinguer un identifiant absent du catalogue d’un échec API.
 
@@ -81,21 +85,25 @@ Le fichier est créé au premier ajout. S’il manque, la liste est vide. En cas
 
 Au démarrage, le service migre les anciens fichiers valides et retire le champ `name` en préservant les références et les dates. À l’affichage, il charge les noms depuis le catalogue une fois par catégorie. Si Blizzard est indisponible ou que la ressource disparaît, le favori reste présent avec un `Name` vide. Afficher alors le type et l’ID, par exemple « Race #1 ». La vérification de présence et la suppression sont des opérations locales.
 
-Les valeurs du cache sont libérées au bout de 30 minutes même sans nouvelle lecture. Une lecture qui déclenche un rechargement efface également la valeur expirée, y compris si l’API échoue. Le disque ne conserve pas de copie des noms ou des médias. La clause 18 fixe la durée maximale de conservation des données issues de l’API. [Conditions API Blizzard](https://www.blizzard.com/fr-fr/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/conditions-d-utilisation-de-l-api-de-developpement-blizzard)
+Les valeurs du cache sont libérées au bout de 30 minutes même sans nouvelle lecture. Une lecture qui déclenche un rechargement efface également la valeur expirée, y compris si l’API échoue. Le disque ne conserve pas de copie des noms ou des médias. Les données Battle.net utilisées par l’application restent limitées aux résultats en mémoire et aux favoris enregistrés par l’utilisateur. [Conditions d’utilisation de l’API Blizzard](https://www.blizzard.com/fr-fr/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/conditions-d-utilisation-de-l-api-de-developpement-blizzard)
 
-## Routes locales et raccordement avec Mathias
+## Routes locales
 
-Les routes ci-dessous sont définies sur `main`. Les handlers de cette branche doivent recevoir les instances du catalogue et du service favoris lors de la fusion dans `main.go`.
+`main.go` construit les services et les fournit aux handlers enregistrés dans le routeur.
 
-| Fonction | Routes locales |
+| Fonction | Méthode et routes |
 |---|---|
-| Accueil, collections et informations | `/`, `/collections`, `/about`, `/privacy` |
-| Catalogues et détails | `/races`, `/classes`, `/pets` et `/{collection}/{id}` |
-| Recherche | `/search?q=...` |
-| Favoris | `/favorites`, `POST /favorites/add`, `POST /favorites/remove` |
-| Ressources statiques | `/static/` |
+| Accueil | `GET /` |
+| Collections | `GET /collections` |
+| Catalogue des races et fiche | `GET /races`, `GET /races/detail/{id}` |
+| Catalogue des classes et fiche | `GET /classes`, `GET /classes/detail/{id}` |
+| Catalogue des familiers et fiche | `GET /pets`, `GET /pets/detail/{id}` |
+| Recherche globale | `GET /search?q=...` |
+| Favoris | `GET /favorites`, `POST /favorites/add`, `POST /favorites/remove` |
+| Informations | `GET /about`, `GET /privacy` |
+| Ressources statiques | `GET /static/` |
 
-Pour intégrer le back-end, partir de la branche qui contient le serveur de Mathias. À la fusion de `Dev_Backend`, réunir dans `main.go` l’initialisation des services et le démarrage du serveur avec `cfg.Port`. Brancher le catalogue dans les handlers de liste, de détail et de recherche. Adapter le type `services.Race` des filtres de `main` aux données `models.Race` du catalogue. Raccorder `/favorites` à `List` et les deux formulaires POST à `Add` et `Remove`. Traiter séparément un identifiant invalide, une ressource absente et une panne en amont.
+Les fiches acceptent également les alias `/races/{id}`, `/classes/{id}` et `/pets/{id}`. Les handlers traitent séparément les identifiants invalides, les ressources absentes et les erreurs de l’API ou du stockage.
 
 Pour la recette commune, vérifier l’accueil, les trois collections et leurs détails, la recherche avec les filtres et la pagination, les médias indisponibles, les erreurs et les favoris depuis deux navigateurs. Vérifier qu’un favori reste présent après le redémarrage du serveur et que sa suppression est visible dans les deux navigateurs.
 

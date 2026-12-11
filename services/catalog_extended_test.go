@@ -643,6 +643,41 @@ func TestCatalogExtendedPetDetails(t *testing.T) {
 	assertExtendedRequestCount(t, state, "/token", 1)
 }
 
+func TestCatalogExtendedPetCatalogDetailsAreCachedAndIsolated(t *testing.T) {
+	service, state := newExtendedCatalogTestService(t, time.Minute)
+
+	first, err := service.GetPetCatalogDetails()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(first) != 2 || first[0].Name != "Chat" || first[1].Name != "Chien" {
+		t.Fatalf("pet details = %+v, want Chat and Chien", first)
+	}
+
+	first[0].Name = "Modifié"
+	first[0].Abilities[0].Ability.Name = "Modifié"
+
+	second, err := service.GetPetCatalogDetails()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second[0].Name != "Chat" || second[0].Abilities[0].Ability.Name != "Morsure" {
+		t.Fatal("les détails du catalogue en cache ont été modifiés")
+	}
+
+	assertExtendedRequestCount(t, state, "/data/wow/pet/index", 1)
+	assertExtendedRequestCount(t, state, "/data/wow/pet/39", 1)
+	assertExtendedRequestCount(t, state, "/data/wow/pet/40", 1)
+
+	service.InvalidatePets()
+	if _, err := service.GetPetCatalogDetails(); err != nil {
+		t.Fatal(err)
+	}
+	assertExtendedRequestCount(t, state, "/data/wow/pet/index", 2)
+	assertExtendedRequestCount(t, state, "/data/wow/pet/39", 2)
+	assertExtendedRequestCount(t, state, "/data/wow/pet/40", 2)
+}
+
 func TestCatalogExtendedPetIsolation(t *testing.T) {
 	service, state := newExtendedCatalogTestService(t, time.Minute)
 

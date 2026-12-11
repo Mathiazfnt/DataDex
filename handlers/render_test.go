@@ -46,6 +46,34 @@ func TestRendererRendersHTMLAndEscapesData(t *testing.T) {
 	}
 }
 
+func TestAboutPagePresentsProjectAndGitHubRepository(t *testing.T) {
+	renderer, err := NewRenderer(filepath.Join("..", "templates"))
+	if err != nil {
+		t.Fatalf("NewRenderer() error = %v", err)
+	}
+
+	response := httptest.NewRecorder()
+	if err := renderer.Render(response, "about.html", map[string]string{
+		"Title":  "À propos",
+		"Active": "about",
+	}); err != nil {
+		t.Fatalf("Render() error = %v", err)
+	}
+
+	for _, expected := range []string{
+		"À propos de",
+		"Les races",
+		"Les classes",
+		"Les familiers",
+		`href="https://github.com/Mathiazfnt/DataDex"`,
+		`rel="noopener noreferrer"`,
+	} {
+		if !strings.Contains(response.Body.String(), expected) {
+			t.Errorf("about page does not contain %q", expected)
+		}
+	}
+}
+
 func TestRendererRejectsInvalidOrMissingPage(t *testing.T) {
 	templateDir := t.TempDir()
 	pagesDir := filepath.Join(templateDir, "pages")

@@ -10,124 +10,240 @@
 <body>
   {{template "header.html" .}}
   <main class="container">
-      {{if .Race}}
-        <article class="race-detail">
-          <header class="race-detail-hero">
-            <div class="race-detail-intro">
-              <p class="eyebrow">{{.Type}} jouable · ID {{.Race.ID}}</p>
-              <h1>{{.Race.Name}}</h1>
-              <p class="race-detail-summary">Découvre son identité, ses classes et ses capacités raciales.</p>
-              <div class="detail-badges">
-                <span class="detail-badge detail-badge-faction">{{.Race.Faction.Name}}</span>
-                {{if .Race.IsAlliedRace}}<span class="detail-badge">Race alliée</span>{{end}}
-                {{if .Race.IsSelectable}}<span class="detail-badge">Jouable</span>{{end}}
-              </div>
+    {{if .Race}}
+      <article class="resource-detail">
+        <header class="resource-detail-hero">
+          <div class="resource-detail-intro">
+            <p class="eyebrow">{{.Type}} jouable · ID {{.Race.ID}}</p>
+            <h1>{{.Race.Name}}</h1>
+            <p class="resource-detail-summary">Découvre son identité, ses classes et ses capacités raciales.</p>
+            <div class="detail-badges">
+              <span class="detail-badge detail-badge-faction">{{.Race.Faction.Name}}</span>
+              {{if .Race.IsAlliedRace}}<span class="detail-badge">Race alliée</span>{{end}}
+              {{if .Race.IsSelectable}}<span class="detail-badge">Jouable</span>{{end}}
             </div>
-            <div class="race-detail-mark" aria-hidden="true">
-              <span>{{.Race.ID}}</span>
-              <small>RACE</small>
-            </div>
-          </header>
-
-          <section class="race-detail-section">
-            <div class="detail-section-heading">
-              <div>
-                <p class="eyebrow">Identité</p>
-                <h2>Informations de la race</h2>
-              </div>
-            </div>
-            <dl class="detail-info-grid">
-              <div class="detail-info-card">
-                <dt>Faction</dt>
-                <dd>{{.Race.Faction.Name}}</dd>
-              </div>
-              <div class="detail-info-card">
-                <dt>Nom masculin</dt>
-                <dd>{{.Race.GenderName.Male}}</dd>
-              </div>
-              <div class="detail-info-card">
-                <dt>Nom féminin</dt>
-                <dd>{{.Race.GenderName.Female}}</dd>
-              </div>
-              <div class="detail-info-card">
-                <dt>Race alliée</dt>
-                <dd>{{if .Race.IsAlliedRace}}Oui{{else}}Non{{end}}</dd>
-              </div>
-              <div class="detail-info-card">
-                <dt>Sélectionnable</dt>
-                <dd>{{if .Race.IsSelectable}}Oui{{else}}Non{{end}}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section class="race-detail-section">
-            <div class="detail-section-heading">
-              <div>
-                <p class="eyebrow">Archétypes</p>
-                <h2>Classes jouables</h2>
-              </div>
-              <span class="detail-section-count">{{len .Race.PlayableClasses}}</span>
-            </div>
-            {{if .Race.PlayableClasses}}
-              <ul class="detail-chip-grid">
-                {{range .Race.PlayableClasses}}
-                  <li class="detail-chip">
-                    <span class="detail-chip-mark" aria-hidden="true">✦</span>
-                    <span>{{.Name}}</span>
-                  </li>
-                {{end}}
-              </ul>
-            {{else}}
-              <p class="detail-empty">Aucune classe jouable n’est disponible pour cette race.</p>
-            {{end}}
-          </section>
-
-          <section class="race-detail-section">
-            <div class="detail-section-heading">
-              <div>
-                <p class="eyebrow">Capacités</p>
-                <h2>Sorts raciaux</h2>
-              </div>
-              <span class="detail-section-count">{{len .Race.RacialSpells}}</span>
-            </div>
-            {{if .Race.RacialSpells}}
-              <div class="detail-spell-grid">
-                {{range .Race.RacialSpells}}
-                  <article class="detail-spell-card">
-                    <span class="detail-spell-mark" aria-hidden="true">✦</span>
-                    <div>
-                      <h3>{{.Name}}</h3>
-                      <p>Capacité raciale</p>
-                    </div>
-                    <span class="detail-spell-id">#{{.ID}}</span>
-                  </article>
-                {{end}}
-              </div>
-            {{else}}
-              <p class="detail-empty">Aucun sort racial n’est disponible pour cette race.</p>
-            {{end}}
-          </section>
-
-          <div class="detail-actions">
-            <a class="button button-secondary" href="/races">Retour au catalogue des races</a>
-            <form action="/favorites/add" method="post">
-              <button class="button" type="submit">Ajouter aux favoris</button>
-            </form>
           </div>
-        </article>
-      {{else}}
-        <article class="detail-panel">
-          <p class="eyebrow">{{.Type}}</p>
-          <h1>{{.Title}}</h1>
-          <p>Cette ressource sera enrichie avec les informations fournies par l'API Battle.net.</p>
-          <div class="detail-actions">
-            <a class="button button-secondary" href="/collections">Retour aux collections</a>
-            <form action="/favorites/add" method="post">
-              <button class="button" type="submit">Ajouter aux favoris</button>
-            </form>
+          <div class="resource-detail-mark" aria-hidden="true">
+            <span>{{.Race.ID}}</span>
+            <small>RACE</small>
           </div>
-        </article>
-      {{end}}
+          <form class="favorite-toggle favorite-toggle-detail" action="{{if .IsFavorite}}/favorites/remove{{else}}/favorites/add{{end}}" method="post">
+            <input type="hidden" name="type" value="race">
+            <input type="hidden" name="id" value="{{.Race.ID}}">
+            <input type="hidden" name="return_to" value="{{.ReturnURL}}">
+            <button class="favorite-button {{if .IsFavorite}}is-favorite{{end}}" type="submit" aria-pressed="{{.IsFavorite}}" aria-label="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}" title="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+            </button>
+          </form>
+        </header>
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Identité</p><h2>Informations de la race</h2></div>
+          </div>
+          <dl class="detail-info-grid">
+            <div class="detail-info-card"><dt>Faction</dt><dd>{{.Race.Faction.Name}}</dd></div>
+            <div class="detail-info-card"><dt>Nom masculin</dt><dd>{{.Race.GenderName.Male}}</dd></div>
+            <div class="detail-info-card"><dt>Nom féminin</dt><dd>{{.Race.GenderName.Female}}</dd></div>
+            <div class="detail-info-card"><dt>Race alliée</dt><dd>{{if .Race.IsAlliedRace}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Sélectionnable</dt><dd>{{if .Race.IsSelectable}}Oui{{else}}Non{{end}}</dd></div>
+          </dl>
+        </section>
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Archétypes</p><h2>Classes jouables</h2></div>
+            <span class="detail-section-count">{{len .Race.PlayableClasses}}</span>
+          </div>
+          {{if .Race.PlayableClasses}}
+            <ul class="detail-chip-grid">
+              {{range .Race.PlayableClasses}}
+                <li class="detail-chip"><span class="detail-chip-mark" aria-hidden="true">✦</span><span>{{.Name}}</span></li>
+              {{end}}
+            </ul>
+          {{else}}
+            <p class="detail-empty">Aucune classe jouable n’est disponible pour cette race.</p>
+          {{end}}
+        </section>
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Capacités</p><h2>Sorts raciaux</h2></div>
+            <span class="detail-section-count">{{len .Race.RacialSpells}}</span>
+          </div>
+          {{if .Race.RacialSpells}}
+            <div class="detail-spell-grid">
+              {{range .Race.RacialSpells}}
+                <article class="detail-spell-card">
+                  <span class="detail-spell-mark" aria-hidden="true">✦</span>
+                  <div><h3>{{.Name}}</h3><p>Capacité raciale</p></div>
+                  <span class="detail-spell-id">#{{.ID}}</span>
+                </article>
+              {{end}}
+            </div>
+          {{else}}
+            <p class="detail-empty">Aucun sort racial n’est disponible pour cette race.</p>
+          {{end}}
+        </section>
+
+        <div class="detail-actions">
+          <a class="button button-secondary" href="/races">Retour au catalogue des races</a>
+        </div>
+      </article>
+    {{else if .Class}}
+      <article class="resource-detail">
+        <header class="resource-detail-hero">
+          <div class="resource-detail-intro">
+            <p class="eyebrow">{{.Type}} jouable · ID {{.Class.ID}}</p>
+            <h1>{{.Class.Name}}</h1>
+            <p class="resource-detail-summary">Découvre les caractéristiques et spécialisations de cette classe.</p>
+            <div class="detail-badges">
+              {{if .Class.PowerType}}<span class="detail-badge detail-badge-faction">Ressource : {{.Class.PowerType.Name}}</span>{{end}}
+              <span class="detail-badge">{{len .Class.Specializations}} spécialisations</span>
+            </div>
+          </div>
+          {{if .ClassImageURL}}
+            <img class="resource-detail-class-image" src="{{.ClassImageURL}}" alt="Illustration de {{.Class.Name}}" loading="lazy" decoding="async">
+          {{else}}
+            <div class="resource-detail-mark" aria-hidden="true"><span>{{.Class.ID}}</span><small>CLASSE</small></div>
+          {{end}}
+          <form class="favorite-toggle favorite-toggle-detail" action="{{if .IsFavorite}}/favorites/remove{{else}}/favorites/add{{end}}" method="post">
+            <input type="hidden" name="type" value="class">
+            <input type="hidden" name="id" value="{{.Class.ID}}">
+            <input type="hidden" name="return_to" value="{{.ReturnURL}}">
+            <button class="favorite-button {{if .IsFavorite}}is-favorite{{end}}" type="submit" aria-pressed="{{.IsFavorite}}" aria-label="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}" title="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+            </button>
+          </form>
+        </header>
+
+        {{if .ClassMediaUnavailable}}<p class="detail-empty">L’illustration de cette classe est temporairement indisponible.</p>{{end}}
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Identité</p><h2>Informations de la classe</h2></div>
+          </div>
+          <dl class="detail-info-grid">
+            {{if .Class.PowerType}}<div class="detail-info-card"><dt>Ressource</dt><dd>{{.Class.PowerType.Name}}</dd></div>{{end}}
+            {{if .Class.GenderName.Male}}<div class="detail-info-card"><dt>Nom masculin</dt><dd>{{.Class.GenderName.Male}}</dd></div>{{end}}
+            {{if .Class.GenderName.Female}}<div class="detail-info-card"><dt>Nom féminin</dt><dd>{{.Class.GenderName.Female}}</dd></div>{{end}}
+          </dl>
+        </section>
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Voies de combat</p><h2>Spécialisations</h2></div>
+            <span class="detail-section-count">{{len .Class.Specializations}}</span>
+          </div>
+          {{if .Class.Specializations}}
+            <ul class="detail-chip-grid">
+              {{range .Class.Specializations}}
+                <li class="detail-chip">
+                  <span class="detail-chip-mark" aria-hidden="true">✦</span><span>{{.Name}}</span><span class="detail-chip-id">#{{.ID}}</span>
+                </li>
+              {{end}}
+            </ul>
+          {{else}}
+            <p class="detail-empty">Aucune spécialisation n’est disponible pour cette classe.</p>
+          {{end}}
+        </section>
+
+        <div class="detail-actions">
+          <a class="button button-secondary" href="/classes">Retour au catalogue des classes</a>
+        </div>
+      </article>
+    {{else if .Pet}}
+      <article class="resource-detail">
+        <header class="resource-detail-hero">
+          <div class="resource-detail-intro">
+            <p class="eyebrow">{{.Type}} · ID {{.Pet.ID}}</p>
+            <h1>{{.Pet.Name}}</h1>
+            {{if .Pet.Description}}<p class="resource-detail-summary">{{.Pet.Description}}</p>{{end}}
+            <div class="detail-badges">
+              {{if .Pet.BattlePetType.Name}}<span class="detail-badge detail-badge-faction">{{.Pet.BattlePetType.Name}}</span>{{end}}
+              {{if .Pet.Source.Name}}<span class="detail-badge">Obtention : {{.Pet.Source.Name}}</span>{{end}}
+              {{if .Pet.IsBattlePet}}<span class="detail-badge">Mascotte de combat</span>{{end}}
+            </div>
+          </div>
+          {{if .PetImageURL}}
+            <img class="resource-detail-pet-image" src="{{.PetImageURL}}" alt="Illustration de {{.Pet.Name}}" loading="lazy" decoding="async">
+          {{else}}
+            <div class="resource-detail-mark" aria-hidden="true"><span>{{.Pet.ID}}</span><small>FAMILIER</small></div>
+          {{end}}
+          <form class="favorite-toggle favorite-toggle-detail" action="{{if .IsFavorite}}/favorites/remove{{else}}/favorites/add{{end}}" method="post">
+            <input type="hidden" name="type" value="pet">
+            <input type="hidden" name="id" value="{{.Pet.ID}}">
+            <input type="hidden" name="return_to" value="{{.ReturnURL}}">
+            <button class="favorite-button {{if .IsFavorite}}is-favorite{{end}}" type="submit" aria-pressed="{{.IsFavorite}}" aria-label="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}" title="{{if .IsFavorite}}Retirer des favoris{{else}}Ajouter aux favoris{{end}}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+            </button>
+          </form>
+        </header>
+
+        {{if .PetMediaUnavailable}}<p class="detail-empty">L’illustration de ce familier est temporairement indisponible.</p>{{end}}
+
+        <section class="resource-detail-section">
+          <div class="detail-section-heading">
+            <div><p class="eyebrow">Identité et obtention</p><h2>Informations du familier</h2></div>
+          </div>
+          <dl class="detail-info-grid">
+            <div class="detail-info-card"><dt>ID Battle.net</dt><dd>{{.Pet.ID}}</dd></div>
+            {{if .Pet.BattlePetType.Name}}
+              <div class="detail-info-card">
+                <dt>Famille</dt>
+                <dd>{{.Pet.BattlePetType.Name}}{{if .Pet.BattlePetType.Type}} ({{.Pet.BattlePetType.Type}}){{end}}</dd>
+              </div>
+            {{end}}
+            {{if .Pet.Source.Name}}
+              <div class="detail-info-card">
+                <dt>Source d’obtention</dt>
+                <dd>{{.Pet.Source.Name}}{{if .Pet.Source.Type}} ({{.Pet.Source.Type}}){{end}}</dd>
+              </div>
+            {{end}}
+            <div class="detail-info-card"><dt>Capturable</dt><dd>{{if .Pet.IsCapturable}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Échangeable</dt><dd>{{if .Pet.IsTradable}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Mascotte de combat</dt><dd>{{if .Pet.IsBattlePet}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Alliance uniquement</dt><dd>{{if .Pet.IsAllianceOnly}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Horde uniquement</dt><dd>{{if .Pet.IsHordeOnly}}Oui{{else}}Non{{end}}</dd></div>
+            <div class="detail-info-card"><dt>Affichage aléatoire</dt><dd>{{if .Pet.IsRandomCreatureDisplay}}Oui{{else}}Non{{end}}</dd></div>
+            {{if .Pet.Icon}}<div class="detail-info-card"><dt>Icône API</dt><dd>{{.Pet.Icon}}</dd></div>{{end}}
+            {{if .Pet.Creature}}<div class="detail-info-card"><dt>Créature associée</dt><dd>{{.Pet.Creature.Name}} · #{{.Pet.Creature.ID}}</dd></div>{{end}}
+            {{if .Pet.Media}}<div class="detail-info-card"><dt>ID du média</dt><dd>{{.Pet.Media.ID}}</dd></div>{{end}}
+          </dl>
+        </section>
+
+        {{if .Pet.Abilities}}
+          <section class="resource-detail-section">
+            <div class="detail-section-heading">
+              <div><p class="eyebrow">Combat</p><h2>Capacités</h2></div>
+              <span class="detail-section-count">{{len .Pet.Abilities}}</span>
+            </div>
+            <div class="detail-spell-grid">
+              {{range .Pet.Abilities}}
+                <article class="detail-spell-card">
+                  <span class="detail-spell-mark" aria-hidden="true">✦</span>
+                  <div><h3>{{.Ability.Name}}</h3><p>Emplacement {{.Slot}} · Niveau requis {{.RequiredLevel}}</p></div>
+                  <span class="detail-spell-id">#{{.Ability.ID}}</span>
+                </article>
+              {{end}}
+            </div>
+          </section>
+        {{end}}
+
+        <div class="detail-actions">
+          <a class="button button-secondary" href="/pets">Retour au catalogue des familiers</a>
+        </div>
+      </article>
+    {{else}}
+      <article class="detail-panel">
+        <p class="eyebrow">{{.Type}}</p>
+        <h1>{{.Title}}</h1>
+        <p>Cette ressource sera enrichie avec les informations fournies par l'API Battle.net.</p>
+        <div class="detail-actions">
+          <a class="button button-secondary" href="/collections">Retour aux collections</a>
+        </div>
+      </article>
+    {{end}}
   </main>
   {{template "footer.html" .}}
 </body>

@@ -1,21 +1,23 @@
 # DataDex - To-do list
 
+Dernière mise à jour : 11 décembre 2026.
+
 ## 00 — Préparation
 - [x] [Commun] Extraire et intégrer l'architecture ZIP
 - [x] [Commun] Retirer les extensions .todo
 - [x] [Commun] Initialiser les déclarations de packages Go
 - [x] [Commun] Vérifier Go et les dépendances
-- [ ] [Commun] Configurer le dépôt Git et les accès
+- [x] [Commun] Configurer le dépôt Git et les accès
 - [x] [Commun] Vérifier le .gitignore
 - [x] [Commun] Mettre à jour le README pour Battle.net
 - [x] [Commun] Confirmer l'autorisation de travailler à deux
 
 ## 01 — Conception et exploration
-- [ ] [Gautier] Créer le client développeur Battle.net
-- [ ] [Gautier] Tester OAuth dans Postman
+- [x] [Gautier] Créer le client développeur Battle.net
+- [x] [Gautier] Vérifier OAuth avec les tests Go du client
 - [x] [Gautier] Tester les index et détails des races
-- [ ] [Gautier] Tester les index et détails des classes
-- [ ] [Gautier] Tester les index et détails des familiers
+- [x] [Gautier] Tester les index et détails des classes
+- [x] [Gautier] Tester les index et détails des familiers
 - [x] [Gautier] Identifier les propriétés JSON réellement disponibles
 - [x] [Mathias] Concevoir les maquettes des pages
 - [x] [Mathias] Définir les routes locales
@@ -46,6 +48,7 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Mathias] Créer le header commun
 - [x] [Mathias] Créer le footer commun
 - [x] [Mathias] Créer la page d'accueil
+- [x] [Mathias] Créer et styliser la page À propos avec le lien vers GitHub
 - [x] [Mathias] Créer la page des collections
 - [x] [Mathias] Servir les ressources statiques
 - [x] [Mathias] Créer les premières pages d'erreur
@@ -69,15 +72,17 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Récupérer l'index des races
 - [x] [Gautier] Récupérer les détails des races
 - [x] [Gautier] Construire la collection complète des races
-- [ ] [Mathias] Afficher la collection des races
-- [ ] [Mathias] Afficher les détails d'une race
-- [ ] [Commun] Valider la première intégration API et HTML
+- [x] [Mathias] Afficher la collection des races
+- [x] [Mathias] Afficher les détails d'une race
+- [x] [Mathias] Afficher le nom et l'identifiant des sorts raciaux dans la fiche d'une race
+- [x] [Commun] Valider la première intégration API et HTML
 - [x] [Gautier] Déclarer Class et ClassIndex
 - [x] [Gautier] Récupérer les classes et leurs détails
-- [ ] [Mathias] Afficher les classes et leurs détails
+- [x] [Mathias] Afficher les classes et leurs détails
 - [x] [Gautier] Déclarer Pet et PetIndex
 - [x] [Gautier] Récupérer les familiers et leurs détails nécessaires
-- [ ] [Mathias] Afficher les familiers et leurs détails
+- [x] [Mathias] Afficher les familiers et leurs détails
+- [x] [Mathias] Afficher la famille, la source et les statuts utiles sur les cartes de familiers
 
 ## 06 — Recherche et filtres
 - [x] [Mathias] Créer la structure des paramètres de recherche
@@ -85,15 +90,17 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Mathias] Développer SearchRaces
 - [x] [Mathias] Rechercher sur deux propriétés
 - [x] [Mathias] Créer la page de résultats
-- [x] [Mathias] Définir trois propriétés filtrables pertinentes
+- [x] [Mathias] Filtrer les races par faction, classe jouable, statut de race alliée et sélectionnabilité
+- [x] [Mathias] Ajouter le filtre des races sélectionnables dans le catalogue
+- [x] [Mathias] Ajouter des filtres de familiers par famille, source et statuts sans charger tout le catalogue de détails à chaque requête
 - [x] [Mathias] Développer FilterRaces
 - [x] [Mathias] Générer les options de filtrage
 - [x] [Mathias] Implémenter les filtres cumulables
 - [x] [Mathias] Permettre la réinitialisation des filtres
 - [x] [Mathias] Gérer les résultats vides
 - [x] [Mathias] Tester les combinaisons recherche et filtres
-- [x] [Mathias] Brancher la recherche globale sur le catalogue Battle.net disponible (races)
-- [ ] [Mathias] Étendre la recherche globale aux classes et aux familiers lorsque leurs catalogues API seront disponibles
+- [x] [Mathias] Brancher la recherche globale sur le catalogue des races
+- [x] [Mathias] Étendre la recherche globale aux classes et aux familiers
 
 ## 07 — Cache
 - [x] [Gautier] Définir la structure du cache
@@ -103,20 +110,17 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Gérer l'expiration des données
 - [x] [Gautier] Protéger les accès concurrents
 - [x] [Gautier] Intégrer le cache au service de collections
+- [x] [Gautier] Mettre en cache à la demande les détails complets des familiers pour les filtres du catalogue
 - [x] [Gautier] Purger les valeurs expirées du cache et retirer les noms Blizzard du stockage des favoris
 - [x] [Gautier] Tester le cache
 
 ## 08 — Pagination
-- [ ] [Mathias] Déclarer la structure Pagination
-- [ ] [Mathias] Calculer le nombre de pages
-- [ ] [Mathias] Calculer les indices de début et de fin
-- [ ] [Mathias] Découper les slices
-- [ ] [Mathias] Ajouter les boutons précédent et suivant
-- [ ] [Mathias] Ajouter le choix du nombre de ressources par page
-- [ ] [Mathias] Conserver les filtres et la recherche
-- [ ] [Mathias] Gérer les pages inexistantes
-- [ ] [Mathias] Tester une collection volumineuse
-- [ ] [Mathias] Tester les collections vides
+- [x] [Mathias] Implémenter les fonctions de calcul, validation et découpage des pages
+- [x] [Mathias] Ajouter la navigation précédent, suivant et par numéro de page
+- [x] [Mathias] Ajouter le choix du nombre de ressources par page
+- [x] [Mathias] Conserver les filtres et la recherche dans les liens de pagination
+- [x] [Mathias] Revenir à la première page si le numéro demandé est invalide
+- [x] [Mathias] Tester une collection volumineuse et les résultats vides
 
 ## 09 — Favoris
 - [x] [Gautier] Déclarer Favorite
@@ -129,9 +133,9 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Gérer les fichiers absents et corrompus
 - [x] [Gautier] Protéger les opérations de lecture et écriture
 - [x] [Gautier] Tester la persistance après redémarrage
-- [ ] [Mathias] Créer les routes POST des favoris
-- [ ] [Mathias] Créer les handlers d'ajout et de suppression
-- [ ] [Mathias] Ajouter les boutons de favoris
+- [x] [Mathias] Créer les routes POST des favoris
+- [x] [Mathias] Créer les handlers d'ajout et de suppression
+- [x] [Mathias] Ajouter les boutons de favoris
 - [x] [Mathias] Créer la page de gestion des favoris
 - [ ] [Mathias] Afficher les messages de confirmation
 - [ ] [Commun] Valider les favoris depuis deux navigateurs
@@ -146,7 +150,10 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [ ] [Commun] Sécuriser les formulaires POST
 - [x] [Mathias] Définir la palette graphique
 - [x] [Mathias] Créer les composants CSS
-- [ ] [Mathias] Intégrer les médias
+- [x] [Mathias] Intégrer le logo World of Warcraft dans l'en-tête
+- [x] [Mathias] Moderniser la typographie et les liens d'action
+- [x] [Mathias] Présenter les détails d'une race avec des cartes, badges et capacités visuelles
+- [x] [Mathias] Intégrer les médias
 - [x] [Mathias] Harmoniser les cartes des collections
 - [x] [Mathias] Finaliser le responsive
 - [x] [Mathias] Finaliser les pages d'erreur
@@ -158,15 +165,19 @@ Les huit tests d’intégration Battle.net ont passé le 10 décembre 2026. OAut
 - [x] [Gautier] Tester les interruptions de l'API
 - [x] [Gautier] Tester les erreurs JSON et HTTP
 - [x] [Gautier] Tester le stockage concurrent
-- [ ] [Mathias] Tester toutes les routes
-- [ ] [Mathias] Tester la recherche
-- [ ] [Mathias] Tester les trois filtres cumulables
-- [ ] [Mathias] Tester la pagination combinée aux filtres
-- [ ] [Mathias] Tester les favoris depuis l'interface
+- [x] [Mathias] Tester toutes les routes
+- [x] [Mathias] Tester le contenu de la page À propos et son lien GitHub
+- [x] [Mathias] Tester la recherche
+- [x] [Mathias] Tester les trois filtres cumulables
+- [x] [Mathias] Tester la pagination combinée aux filtres
+- [x] [Mathias] Tester le filtre des races sélectionnables et les données API des cartes de familiers
+- [x] [Mathias] Tester les filtres famille, source, capturabilité, échangeabilité, mascotte de combat et faction
+- [x] [Mathias] Tester les favoris depuis l'interface
+- [x] [Commun] Vérifier le chargement à la demande, le cache TTL et les erreurs des filtres de familiers
 - [x] [Gautier] Fournir un .env.example sans secret et documenter le contrat des services
 - [x] [Gautier] Préparer une archive back-end sans identifiants ni données locales
-- [ ] [Commun] Raccorder le catalogue et les favoris aux handlers lors de l’intégration des branches
-- [ ] [Commun] Réaliser une revue croisée du code
+- [x] [Commun] Raccorder le catalogue et les favoris aux handlers lors de l’intégration des branches
+- [x] [Commun] Réaliser une revue croisée du code
 - [x] [Commun] Documenter les routes définies sur main
 - [x] [Commun] Documenter les endpoints
 - [x] [Commun] Documenter l'architecture
